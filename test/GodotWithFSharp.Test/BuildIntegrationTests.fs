@@ -17,7 +17,7 @@ let ``ordinary Godot builds use resolved configurations and update generated sou
     Path.Combine(
       Path.GetTempPath(),
       "GodotWithFSharp Build "
-      + Guid.NewGuid().ToString("N")
+      + Guid.NewGuid().ToString "N"
     )
 
   let implementation = Path.Combine(root, "Implementation")
@@ -139,7 +139,7 @@ type {name}Impl(node: Node) =
         Processes.run 180000 root "dotnet" [ "build"; buildTarget; "--nologo"; "-m:1" ]
 
       Assert.That(code, Is.Not.Zero, output)
-      Assert.That(output, Does.Contain("GFS206"), output)
+      Assert.That(output, Does.Contain "GFS206", output)
       Assert.That(Directory.Exists(Path.Combine(app, "scripts/generated")), Is.False)
     else
       let build extra =
@@ -152,7 +152,7 @@ type {name}Impl(node: Node) =
              @ extra)
 
         Assert.That(code, Is.Zero, output)
-        Assert.That(output, Does.Not.Contain("CS2002"), output)
+        Assert.That(output, Does.Not.Contain "CS2002", output)
         output
 
       build [] |> ignore
@@ -175,7 +175,7 @@ type {name}Impl(node: Node) =
         Processes.run 180000 root "dotnet" [ "build"; buildTarget; "--no-restore"; "--nologo"; "-m:1" ]
 
       Assert.That(code, Is.Not.Zero)
-      Assert.That(output, Does.Contain("GFS203"))
-      Assert.That(File.ReadAllText fresh, Does.EndWith("// manual edit\n"))
+      Assert.That(output, Does.Contain "GFS203")
+      Assert.That(File.ReadAllText fresh, Does.EndWith "// manual edit\n")
   finally
     Directory.Delete(root, true)

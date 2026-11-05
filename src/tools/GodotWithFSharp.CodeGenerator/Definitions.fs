@@ -17,7 +17,7 @@ and TypeNamePart =
 module TypeReference =
   let named (name: string) arguments =
     let parts =
-      name.Split('.')
+      name.Split '.'
       |> Microsoft.FSharp.Collections.Array.map (fun part -> { Name = part; Arguments = [||] })
 
     parts.[parts.Length - 1] <-
@@ -52,10 +52,10 @@ module TypeReference =
 
       let mutable index = 0
 
-      definition.FullName.Split('+')
-      |> Microsoft.FSharp.Collections.Array.collect (fun part -> part.Split('.'))
+      definition.FullName.Split '+'
+      |> Microsoft.FSharp.Collections.Array.collect (fun part -> part.Split '.')
       |> Microsoft.FSharp.Collections.Array.map (fun part ->
-        let segments = part.Split('`')
+        let segments = part.Split '`'
         let count = if segments.Length = 1 then 0 else int segments.[1]
 
         let values =

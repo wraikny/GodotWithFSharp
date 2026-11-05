@@ -6,7 +6,7 @@ open System.Text
 
 module internal Processes =
   let run (timeout: int) workingDirectory executable (arguments: string seq) =
-    let start = ProcessStartInfo(executable)
+    let start = ProcessStartInfo executable
     start.WorkingDirectory <- workingDirectory
     start.UseShellExecute <- false
     start.CreateNoWindow <- true
@@ -23,7 +23,7 @@ module internal Processes =
     let errors = processHandle.StandardError.ReadToEndAsync()
 
     if not (processHandle.WaitForExit timeout) then
-      processHandle.Kill(true)
+      processHandle.Kill true
       processHandle.WaitForExit()
       failwith $"Process timed out: {executable}\n{output.Result}\n{errors.Result}"
 

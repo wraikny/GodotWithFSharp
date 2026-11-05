@@ -11,12 +11,12 @@ let private repository =
 
 let private withConsumer action =
   let root =
-    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Configuration", Guid.NewGuid().ToString("N"))
+    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Configuration", Guid.NewGuid().ToString "N")
 
   let moduleRoot = Path.Combine(root, "libs", "GodotWithFSharp")
   let libraryRoot = Path.Combine(moduleRoot, "src", "libs", "GodotWithFSharp")
 
-  Directory.CreateDirectory(libraryRoot)
+  Directory.CreateDirectory libraryRoot
   |> ignore
 
   Directory.CreateDirectory(Path.Combine(moduleRoot, "build"))
@@ -77,7 +77,7 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("GodotVersion")
         .GetString(),
-      Is.EqualTo("4.6.2")
+      Is.EqualTo "4.6.2"
     )
 
     Assert.That(
@@ -88,8 +88,8 @@ let ``submodules share explicit configuration without importing parent build pol
       Is.Empty
     )
 
-    Assert.That(standalone.RootElement.ToString(), Does.Not.Contain("ParentOnlyPolicy"))
-    Assert.That(standalone.RootElement.ToString(), Does.Not.Contain("ParentCentralPolicy"))
+    Assert.That(standalone.RootElement.ToString(), Does.Not.Contain "ParentOnlyPolicy")
+    Assert.That(standalone.RootElement.ToString(), Does.Not.Contain "ParentCentralPolicy")
     let configuration = Path.Combine(root, "GodotWithFSharp.props")
 
     File.WriteAllText(
@@ -104,7 +104,7 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("GodotVersion")
         .GetString(),
-      Is.EqualTo("4.7.2")
+      Is.EqualTo "4.7.2"
     )
 
     Assert.That(
@@ -112,11 +112,11 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("TargetFramework")
         .GetString(),
-      Is.EqualTo("net8.0")
+      Is.EqualTo "net8.0"
     )
 
-    Assert.That(shared.RootElement.ToString(), Does.Not.Contain("ParentOnlyPolicy"))
-    Assert.That(shared.RootElement.ToString(), Does.Not.Contain("ParentCentralPolicy"))
+    Assert.That(shared.RootElement.ToString(), Does.Not.Contain "ParentOnlyPolicy")
+    Assert.That(shared.RootElement.ToString(), Does.Not.Contain "ParentCentralPolicy")
     use overridden = evaluate root project [ "-p:GodotVersion=4.6.2" ]
 
     Assert.That(
@@ -124,7 +124,7 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("GodotVersion")
         .GetString(),
-      Is.EqualTo("4.6.2")
+      Is.EqualTo "4.6.2"
     )
 
     File.Delete configuration
@@ -135,7 +135,7 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("GodotVersion")
         .GetString(),
-      Is.EqualTo("4.5.1")
+      Is.EqualTo "4.5.1"
     )
 
     Assert.That(
@@ -143,7 +143,7 @@ let ``submodules share explicit configuration without importing parent build pol
         .GetProperty("Properties")
         .GetProperty("ConsumerMarker")
         .GetString(),
-      Is.EqualTo("inherited")
+      Is.EqualTo "inherited"
     )
   )
 
@@ -161,4 +161,4 @@ let ``Godot SDK version mismatches fail before compilation`` () =
     Processes.run 60000 repository "dotnet" (arguments @ [ "-p:GodotVersion=4.7.2" ])
 
   Assert.That(code, Is.Not.Zero)
-  Assert.That(output, Does.Contain("GFS200"))
+  Assert.That(output, Does.Contain "GFS200")

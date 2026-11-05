@@ -16,14 +16,14 @@ module internal CSharpSyntax =
       invalidArg "name" $"Invalid C# identifier: '{name}'."
 
     if
-      SyntaxFacts.GetKeywordKind(name)
+      SyntaxFacts.GetKeywordKind name
       <> SyntaxKind.None
-      || SyntaxFacts.GetContextualKeywordKind(name)
+      || SyntaxFacts.GetContextualKeywordKind name
          <> SyntaxKind.None
     then
       SyntaxFactory.Identifier(SyntaxTriviaList(), SyntaxKind.None, "@" + name, name, SyntaxTriviaList())
     else
-      SyntaxFactory.Identifier(name)
+      SyntaxFactory.Identifier name
 
   let identifierName name =
     SyntaxFactory.IdentifierName(identifier name)
@@ -33,7 +33,7 @@ module internal CSharpSyntax =
       invalidArg "namespace" "A namespace is required."
 
     let parts =
-      name.Split('.')
+      name.Split '.'
       |> Array.map (
         identifierName
         >> fun n -> n :> SimpleNameSyntax
@@ -46,7 +46,7 @@ module internal CSharpSyntax =
 
   let private globalName (parts: SimpleNameSyntax[]) : NameSyntax =
     let first =
-      SyntaxFactory.AliasQualifiedName(SyntaxFactory.IdentifierName("global"), parts.[0]) :> NameSyntax
+      SyntaxFactory.AliasQualifiedName(SyntaxFactory.IdentifierName "global", parts.[0]) :> NameSyntax
 
     parts.[1..]
     |> Array.fold (fun left right -> SyntaxFactory.QualifiedName(left, right) :> NameSyntax) first
@@ -60,11 +60,11 @@ module internal CSharpSyntax =
         Array.init rank (fun _ -> SyntaxFactory.OmittedArraySizeExpression() :> ExpressionSyntax)
 
       let rankNode =
-        SyntaxFactory.ArrayRankSpecifier(SyntaxFactory.SeparatedList<ExpressionSyntax>(dimensions))
+        SyntaxFactory.ArrayRankSpecifier(SyntaxFactory.SeparatedList<ExpressionSyntax> dimensions)
 
       match referenceName element with
       | :? ArrayTypeSyntax as array -> array.WithRankSpecifiers(array.RankSpecifiers.Insert(0, rankNode)) :> TypeSyntax
-      | element -> SyntaxFactory.ArrayType(element).AddRankSpecifiers(rankNode) :> TypeSyntax
+      | element -> SyntaxFactory.ArrayType(element).AddRankSpecifiers rankNode :> TypeSyntax
     | Named parts ->
       parts
       |> Array.map (fun part ->
@@ -108,12 +108,12 @@ module internal CSharpSyntax =
 
       // A cast followed by a signed literal is ambiguous after the AST is rendered and parsed.
       if token.Text.StartsWith("-", StringComparison.Ordinal) then
-        SyntaxFactory.ParenthesizedExpression(literal) :> ExpressionSyntax
+        SyntaxFactory.ParenthesizedExpression literal :> ExpressionSyntax
       else
         literal :> ExpressionSyntax
 
     match value with
-    | DefaultConstant.Null -> SyntaxFactory.LiteralExpression(SyntaxKind.NullLiteralExpression) :> ExpressionSyntax
+    | DefaultConstant.Null -> SyntaxFactory.LiteralExpression SyntaxKind.NullLiteralExpression :> ExpressionSyntax
     | DefaultConstant.Boolean value ->
       SyntaxFactory.LiteralExpression(
         if value then
@@ -123,10 +123,10 @@ module internal CSharpSyntax =
       )
       :> ExpressionSyntax
     | DefaultConstant.String value ->
-      SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(value))
+      SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal value)
       :> ExpressionSyntax
     | DefaultConstant.Character value ->
-      SyntaxFactory.LiteralExpression(SyntaxKind.CharacterLiteralExpression, SyntaxFactory.Literal(value))
+      SyntaxFactory.LiteralExpression(SyntaxKind.CharacterLiteralExpression, SyntaxFactory.Literal value)
       :> ExpressionSyntax
     | DefaultConstant.Single value when
       Single.IsNaN value
@@ -148,15 +148,15 @@ module internal CSharpSyntax =
          elif value > 0.0 then "PositiveInfinity"
          else "NegativeInfinity")
       :> ExpressionSyntax
-    | DefaultConstant.Single value -> numeric (SyntaxFactory.Literal(value))
-    | DefaultConstant.Double value when BitConverter.DoubleToInt64Bits(value) = Int64.MinValue ->
+    | DefaultConstant.Single value -> numeric (SyntaxFactory.Literal value)
+    | DefaultConstant.Double value when BitConverter.DoubleToInt64Bits value = Int64.MinValue ->
       // Without a floating-point suffix, -0 is parsed as an integer and loses its sign before the cast.
       numeric (SyntaxFactory.Literal("-0.0D", value))
-    | DefaultConstant.Double value -> numeric (SyntaxFactory.Literal(value))
-    | DefaultConstant.UInt64 value -> numeric (SyntaxFactory.Literal(value))
-    | DefaultConstant.Int64 value -> numeric (SyntaxFactory.Literal(value))
-    | DefaultConstant.UInt32 value -> numeric (SyntaxFactory.Literal(value))
-    | DefaultConstant.Int32 value -> numeric (SyntaxFactory.Literal(value))
+    | DefaultConstant.Double value -> numeric (SyntaxFactory.Literal value)
+    | DefaultConstant.UInt64 value -> numeric (SyntaxFactory.Literal value)
+    | DefaultConstant.Int64 value -> numeric (SyntaxFactory.Literal value)
+    | DefaultConstant.UInt32 value -> numeric (SyntaxFactory.Literal value)
+    | DefaultConstant.Int32 value -> numeric (SyntaxFactory.Literal value)
     | DefaultConstant.Byte value -> numeric (SyntaxFactory.Literal(int value))
     | DefaultConstant.SByte value -> numeric (SyntaxFactory.Literal(int value))
     | DefaultConstant.Int16 value -> numeric (SyntaxFactory.Literal(int value))

@@ -14,7 +14,7 @@ let ``Godot builds report hiding exports as native MSBuild warnings`` () =
     Path.Combine(
       Path.GetTempPath(),
       "GodotWithFSharp Warnings "
-      + Guid.NewGuid().ToString("N")
+      + Guid.NewGuid().ToString "N"
     )
 
   let implementation = Path.Combine(root, "Implementation")
@@ -75,10 +75,10 @@ type WarningImpl(_node: Node) =
           $"-flp:LogFile={warningLog};WarningsOnly;Verbosity=normal" ]
 
     Assert.That(code, Is.Zero, output)
-    Assert.That(output, Does.Contain("warning GFS018:"))
+    Assert.That(output, Does.Contain "warning GFS018:")
     let warnings = File.ReadAllText warningLog
-    Assert.That(warnings, Does.Contain("GFS018").And.Contain("WarningProbe.WarningImpl._Notification"))
-    Assert.That(warnings, Does.Not.Contain("CS0108"))
+    Assert.That(warnings, Does.Contain("GFS018").And.Contain "WarningProbe.WarningImpl._Notification")
+    Assert.That(warnings, Does.Not.Contain "CS0108")
     Assert.That(File.Exists(Path.Combine(app, "scripts/generated/WarningNode.cs")), Is.True)
   finally
     Directory.Delete(root, true)

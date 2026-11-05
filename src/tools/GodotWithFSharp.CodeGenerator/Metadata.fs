@@ -22,9 +22,9 @@ module Metadata =
     |> Option.defaultValue [||]
 
   let private packageDirectory () =
-    match Environment.GetEnvironmentVariable("NUGET_PACKAGES") with
+    match Environment.GetEnvironmentVariable "NUGET_PACKAGES" with
     | value when not (String.IsNullOrWhiteSpace value) -> value
-    | _ -> Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages")
+    | _ -> Path.Combine(Environment.GetFolderPath Environment.SpecialFolder.UserProfile, ".nuget", "packages")
 
   let private assetPaths packages packagePath (library: JsonProperty) =
     [| "runtime"; "compile" |]
@@ -99,7 +99,7 @@ module Metadata =
       }
     // Reject conflicting versions instead of silently binding to whichever input happened to be first.
     let selected =
-      Collections.Generic.Dictionary<string, string * AssemblyName>(StringComparer.OrdinalIgnoreCase)
+      Collections.Generic.Dictionary<string, string * AssemblyName> StringComparer.OrdinalIgnoreCase
 
     for path in candidates |> Seq.distinct do
       let name =

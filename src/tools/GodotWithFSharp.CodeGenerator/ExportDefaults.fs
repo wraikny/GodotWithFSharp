@@ -48,7 +48,7 @@ module internal ExportDefaults =
       Error "Default providers require a public closed type and a member name."
     else
       let properties =
-        typ.GetProperties(flags)
+        typ.GetProperties flags
         |> Array.filter (fun p ->
           p.Name = name
           && p.GetIndexParameters().Length = 0
@@ -58,7 +58,7 @@ module internal ExportDefaults =
         )
 
       let methods =
-        typ.GetMethods(flags)
+        typ.GetMethods flags
         |> Array.filter (fun m ->
           m.Name = name
           && not m.IsGenericMethod
@@ -98,8 +98,8 @@ module internal ExportDefaults =
 
       let validValue =
         not (isNull raw)
-        && ((prop.PropertyType.IsEnum
-             && prop.PropertyType.GetEnumUnderlyingType().FullName = raw.GetType().FullName)
+        && (prop.PropertyType.IsEnum
+            && prop.PropertyType.GetEnumUnderlyingType().FullName = raw.GetType().FullName
             || prop.PropertyType.FullName = raw.GetType().FullName)
 
       if validNull || validValue then

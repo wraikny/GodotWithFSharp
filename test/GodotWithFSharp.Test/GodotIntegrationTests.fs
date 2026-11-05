@@ -18,13 +18,13 @@ let ``Godot editor defaults scene values lifecycle and runtime helpers work toge
   Assert.That(File.Exists engine, Is.True, "GODOT_BIN must point to an executable.")
   let code, version = Processes.run 30000 repository engine [ "--version" ]
   Assert.That(code, Is.Zero, version)
-  Assert.That(version.Trim(), Does.StartWith("4.6.2.stable.mono"), version)
+  Assert.That(version.Trim(), Does.StartWith "4.6.2.stable.mono", version)
 
   let logs =
     Path.Combine(
       Path.GetTempPath(),
       "GodotWithFSharp Engine "
-      + Guid.NewGuid().ToString("N")
+      + Guid.NewGuid().ToString "N"
     )
 
   Directory.CreateDirectory logs |> ignore
@@ -40,7 +40,7 @@ let ``Godot editor defaults scene values lifecycle and runtime helpers work toge
            @ extra)
 
       Assert.That(code, Is.Zero, output)
-      Assert.That(output, Does.Not.Contain("ERROR:"), output)
+      Assert.That(output, Does.Not.Contain "ERROR:", output)
 
       if not (String.IsNullOrEmpty marker) then
         Assert.That(output, Does.Contain marker, output)

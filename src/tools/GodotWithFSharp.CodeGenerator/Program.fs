@@ -50,10 +50,10 @@ let run (args: string[]) =
         | "--reference" :: value :: rest ->
           references.Add(Path.GetFullPath value)
           parse assemblies ns output rest
-        | "--assembly" :: value :: rest -> parse (Path.GetFullPath(value) :: assemblies) ns output rest
+        | "--assembly" :: value :: rest -> parse (Path.GetFullPath value :: assemblies) ns output rest
         | "--namespace" :: value :: rest when Option.isNone ns -> parse assemblies (Some value) output rest
         | "--output" :: value :: rest when Option.isNone output ->
-          parse assemblies ns (Some(Path.GetFullPath(value))) rest
+          parse assemblies ns (Some(Path.GetFullPath value)) rest
         | [] when
           not (List.isEmpty assemblies)
           && Option.isSome ns

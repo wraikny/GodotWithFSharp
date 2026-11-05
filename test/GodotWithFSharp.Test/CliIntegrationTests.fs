@@ -15,7 +15,7 @@ let ``fresh CLI processes resolve explicit dependencies without executing input 
     Path.Combine(
       Path.GetTempPath(),
       "GodotWithFSharp CLI "
-      + Guid.NewGuid().ToString("N")
+      + Guid.NewGuid().ToString "N"
     )
 
   Directory.CreateDirectory root |> ignore
@@ -52,18 +52,17 @@ public class IsolatedImpl : Impl<Node> {
     let source = source.Replace("SENTINEL", SymbolDisplay.FormatLiteral(sentinel, true))
 
     let references =
-      (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") :?> string)
-        .Split(Path.PathSeparator)
+      (AppContext.GetData "TRUSTED_PLATFORM_ASSEMBLIES" :?> string).Split Path.PathSeparator
       |> Array.append [| typeof<Impl>.Assembly.Location; typeof<Godot.Node>.Assembly.Location |]
       |> Array.distinct
-      |> Array.map (fun path -> MetadataReference.CreateFromFile(path) :> MetadataReference)
+      |> Array.map (fun path -> MetadataReference.CreateFromFile path :> MetadataReference)
 
     let compilation =
       CSharpCompilation.Create(
         "Isolated.Implementation",
         [| CSharpSyntaxTree.ParseText source |],
         references,
-        CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        CSharpCompilationOptions OutputKind.DynamicallyLinkedLibrary
       )
 
     let input = Path.Combine(root, "Isolated.Implementation.dll")
@@ -84,7 +83,7 @@ public class IsolatedImpl : Impl<Node> {
 
     let code, message = Processes.run 60000 root "dotnet" arguments
     Assert.That(code, Is.Not.Zero)
-    Assert.That(message, Does.Contain("GFS100").And.Contain("--reference"))
+    Assert.That(message, Does.Contain("GFS100").And.Contain "--reference")
     Assert.That(Directory.Exists output, Is.False)
 
     let dependencies =
@@ -95,9 +94,9 @@ public class IsolatedImpl : Impl<Node> {
 
     let code, message = Processes.run 60000 root "dotnet" (arguments @ dependencies)
     Assert.That(code, Is.Zero, message)
-    Assert.That(message, Does.Contain("warning GFS018:").And.Contain("IsolatedImpl._Notification"))
+    Assert.That(message, Does.Contain("warning GFS018:").And.Contain "IsolatedImpl._Notification")
     let file = Path.Combine(output, "IsolatedNode.cs")
-    Assert.That(File.ReadAllText file, Does.Contain("global::Defaults.Value"))
+    Assert.That(File.ReadAllText file, Does.Contain "global::Defaults.Value")
 
     Assert.That(
       File.Exists sentinel,
@@ -117,7 +116,7 @@ public class IsolatedImpl : Impl<Node> {
          @ [ "--dry-run" ])
 
     Assert.That(code, Is.Zero, message)
-    Assert.That(message, Does.Contain("warning GFS018:"))
+    Assert.That(message, Does.Contain "warning GFS018:")
     Assert.That(File.GetLastWriteTimeUtc file, Is.EqualTo modified)
     Assert.That(File.Exists sentinel, Is.False)
   finally

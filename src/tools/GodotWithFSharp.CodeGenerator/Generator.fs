@@ -55,22 +55,22 @@ module Generator =
         :> StatementSyntax
       )
 
-    members.Add(constructor.WithBody(constructor.Body.AddStatements(defaultAssignments)))
+    members.Add(constructor.WithBody(constructor.Body.AddStatements defaultAssignments))
 
     for prop in node.Exports do
       let hint =
         SyntaxFactory.CastExpression(
           referenceName (TypeReference.named "Godot.PropertyHint" [||]),
-          SyntaxFactory.LiteralExpression(SyntaxKind.NumericLiteralExpression, SyntaxFactory.Literal(prop.Hint))
+          SyntaxFactory.LiteralExpression(SyntaxKind.NumericLiteralExpression, SyntaxFactory.Literal prop.Hint)
         )
 
       let hintString =
-        SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(prop.HintString))
+        SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal prop.HintString)
 
       let exportAttribute =
         SyntaxFactory
           .Attribute(referenceName (TypeReference.named "Godot.ExportAttribute" [||]) :?> NameSyntax)
-          .AddArgumentListArguments(SyntaxFactory.AttributeArgument(hint), SyntaxFactory.AttributeArgument(hintString))
+          .AddArgumentListArguments(SyntaxFactory.AttributeArgument hint, SyntaxFactory.AttributeArgument hintString)
 
       let target = memberAccess (identifierName "Impl") prop.Name
       let fieldName = "_godotExport_" + prop.Name
@@ -83,11 +83,7 @@ module Generator =
 
       members.Add(
         SyntaxFactory
-          .FieldDeclaration(
-            SyntaxFactory
-              .VariableDeclaration(referenceName prop.Type)
-              .AddVariables(variable)
-          )
+          .FieldDeclaration(SyntaxFactory.VariableDeclaration(referenceName prop.Type).AddVariables variable)
           .WithModifiers(modifiers [| SyntaxKind.PrivateKeyword |])
       )
       // A single field return exposes the initializer to Godot's default-value analyzer.
@@ -98,7 +94,7 @@ module Generator =
           .WithBody(
             SyntaxFactory.Block(
               SyntaxFactory.ExpressionStatement(assignment field target),
-              SyntaxFactory.ReturnStatement(field)
+              SyntaxFactory.ReturnStatement field
             )
           )
 
@@ -116,7 +112,7 @@ module Generator =
         SyntaxFactory
           .PropertyDeclaration(referenceName prop.Type, identifier prop.Name)
           .WithModifiers(modifiers [| SyntaxKind.PrivateKeyword |])
-          .AddAttributeLists(SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList(exportAttribute)))
+          .AddAttributeLists(SyntaxFactory.AttributeList(SyntaxFactory.SingletonSeparatedList exportAttribute))
           .AddAccessorListAccessors(getAccessor, setAccessor)
 
       members.Add property
@@ -147,20 +143,21 @@ module Generator =
       let call =
         SyntaxFactory
           .InvocationExpression(memberAccess (identifierName "Impl") method.ImplementationName)
-          .AddArgumentListArguments(arguments)
+          .AddArgumentListArguments
+          arguments
 
       let statement: StatementSyntax =
         if method.ReturnType = TypeReference.Void then
-          SyntaxFactory.ExpressionStatement(call) :> StatementSyntax
+          SyntaxFactory.ExpressionStatement call :> StatementSyntax
         else
-          SyntaxFactory.ReturnStatement(call) :> StatementSyntax
+          SyntaxFactory.ReturnStatement call :> StatementSyntax
 
       let declaration =
         SyntaxFactory
           .MethodDeclaration(referenceName method.ReturnType, targetIdentifier)
           .WithModifiers(modifiers [| SyntaxKind.PublicKeyword; SyntaxKind.OverrideKeyword |])
           .AddParameterListParameters(parameters)
-          .WithBody(SyntaxFactory.Block(statement))
+          .WithBody(SyntaxFactory.Block statement)
 
       members.Add declaration
 
@@ -175,7 +172,7 @@ module Generator =
           .FieldDeclaration(
             SyntaxFactory
               .VariableDeclaration(booleanType)
-              .AddVariables(SyntaxFactory.VariableDeclarator(disposed.Identifier))
+              .AddVariables(SyntaxFactory.VariableDeclarator disposed.Identifier)
           )
           .WithModifiers(modifiers [| SyntaxKind.PrivateKeyword |])
       )
@@ -232,9 +229,9 @@ module Generator =
 
       let body =
         SyntaxFactory.TryStatement(
-          SyntaxFactory.Block(forwarded),
+          SyntaxFactory.Block forwarded,
           SyntaxFactory.List<CatchClauseSyntax>(),
-          SyntaxFactory.FinallyClause(SyntaxFactory.Block(cleanup))
+          SyntaxFactory.FinallyClause(SyntaxFactory.Block cleanup)
         )
 
       members.Add(
@@ -249,7 +246,7 @@ module Generator =
               .Parameter(identifier "arg0")
               .WithType(SyntaxFactory.PredefinedType(SyntaxFactory.Token SyntaxKind.IntKeyword))
           )
-          .WithBody(SyntaxFactory.Block(body))
+          .WithBody(SyntaxFactory.Block body)
       )
 
     let runtimeContract =
@@ -277,12 +274,12 @@ module Generator =
       else
         declaration
 
-    let nsDeclaration = SyntaxFactory.NamespaceDeclaration(ns).AddMembers(declaration)
+    let nsDeclaration = SyntaxFactory.NamespaceDeclaration(ns).AddMembers declaration
 
     SyntaxFactory
       .CompilationUnit()
       .AddMembers(nsDeclaration)
-      .WithLeadingTrivia(SyntaxFactory.Comment(header), SyntaxFactory.LineFeed)
+      .WithLeadingTrivia(SyntaxFactory.Comment header, SyntaxFactory.LineFeed)
 
   /// Builds a complete C# syntax tree from validated portable definitions.
   let generateSyntax generatedNamespace (typ: Type) : CompilationUnitSyntax =

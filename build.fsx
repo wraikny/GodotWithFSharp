@@ -72,12 +72,12 @@ Target.create
 
 let sources () =
   !!(IO.Path.Combine(root, "src/**/*.fs"))
-  ++ (IO.Path.Combine(root, "test/**/*.fs"))
-  ++ (IO.Path.Combine(root, "example/**/*.fs"))
-  ++ (IO.Path.Combine(root, "build.fsx"))
-  ++ (IO.Path.Combine(root, "build/**/*.fsx"))
-  -- (IO.Path.Combine(root, "**/obj/**/*.fs"))
-  -- (IO.Path.Combine(root, "**/bin/**/*.fs"))
+  ++ IO.Path.Combine(root, "test/**/*.fs")
+  ++ IO.Path.Combine(root, "example/**/*.fs")
+  ++ IO.Path.Combine(root, "build.fsx")
+  ++ IO.Path.Combine(root, "build/**/*.fsx")
+  -- IO.Path.Combine(root, "**/obj/**/*.fs")
+  -- IO.Path.Combine(root, "**/bin/**/*.fs")
   |> Seq.toList
 
 let exampleImplementation =

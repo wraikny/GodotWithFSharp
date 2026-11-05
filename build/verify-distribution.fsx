@@ -15,11 +15,11 @@ let temporary =
   Path.Combine(
     Path.GetTempPath(),
     "GodotWithFSharp Distribution "
-    + Guid.NewGuid().ToString("N")
+    + Guid.NewGuid().ToString "N"
   )
 
 let run executable arguments environment =
-  let start = ProcessStartInfo(executable)
+  let start = ProcessStartInfo executable
   start.WorkingDirectory <- repository
   start.UseShellExecute <- false
   start.CreateNoWindow <- true
@@ -38,8 +38,8 @@ let run executable arguments environment =
   let output = child.StandardOutput.ReadToEndAsync()
   let errors = child.StandardError.ReadToEndAsync()
 
-  if not (child.WaitForExit(180000)) then
-    child.Kill(true)
+  if not (child.WaitForExit 180000) then
+    child.Kill true
     child.WaitForExit()
     failwith $"Distribution check timed out: {executable}\n{output.Result}\n{errors.Result}"
 
@@ -155,14 +155,14 @@ try
   let planned = run executable (arguments @ [ "--dry-run" ]) []
 
   if
-    planned.Contains("WRITE ")
-    || planned.Contains("DELETE ")
+    planned.Contains "WRITE "
+    || planned.Contains "DELETE "
   then
     failwith planned
 
   if
-    (sources
-     |> Array.map File.GetLastWriteTimeUtc)
+    sources
+    |> Array.map File.GetLastWriteTimeUtc
     <> modified
   then
     failwith "Dry run modified generated files."

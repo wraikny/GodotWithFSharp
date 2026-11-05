@@ -81,10 +81,7 @@ module Output =
   let private validName (name: string) =
     not (String.IsNullOrWhiteSpace name)
     && Path.GetFileName name = name
-    && not (
-      name.Contains('/')
-      || name.Contains('\\')
-    )
+    && not (name.Contains '/' || name.Contains '\\')
     && name.EndsWith(".cs", StringComparison.Ordinal)
     && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
 
@@ -93,12 +90,12 @@ module Output =
       Path.Combine(
         Path.GetDirectoryName path,
         ".gfs-"
-        + Guid.NewGuid().ToString("N")
+        + Guid.NewGuid().ToString "N"
         + ".tmp"
       )
 
     try
-      File.WriteAllText(temporary, content, UTF8Encoding(false))
+      File.WriteAllText(temporary, content, UTF8Encoding false)
       File.Move(temporary, path, true)
     finally
       if File.Exists temporary then
@@ -114,7 +111,7 @@ module Output =
     then
       invalidOp "Empty generation is refused. Use --allow-empty to remove this owner's generated files deliberately."
 
-    let names = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    let names = HashSet<string> StringComparer.OrdinalIgnoreCase
 
     for file in files do
       if
@@ -134,7 +131,7 @@ module Output =
 
     match read path with
     | Some content ->
-      let manifest = JsonSerializer.Deserialize<OutputManifest>(content)
+      let manifest = JsonSerializer.Deserialize<OutputManifest> content
 
       if
         isNull (box manifest)
@@ -147,7 +144,7 @@ module Output =
       if manifest.Owner <> options.Owner then
         invalidOp $"Output belongs to '{manifest.Owner}', not '{options.Owner}'."
 
-      let names = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+      let names = HashSet<string> StringComparer.OrdinalIgnoreCase
 
       for file in manifest.Files do
         if
@@ -192,7 +189,7 @@ module Output =
   // Content hashes are checked only under the lock; no preflight snapshot is reused there.
   let private checkOwnership directory (files: GeneratedFile array) (previous: OutputManifest) =
     let previousFiles =
-      Dictionary<string, OwnedOutputFile>(StringComparer.OrdinalIgnoreCase)
+      Dictionary<string, OwnedOutputFile> StringComparer.OrdinalIgnoreCase
 
     for file in previous.Files do
       previousFiles.Add(file.Name, file)
@@ -216,7 +213,7 @@ module Output =
     checkOwnership directory files previous
 
     // One content read per path for this locked plan (also used by read-only planning).
-    let contents = Dictionary<string, string option>(StringComparer.OrdinalIgnoreCase)
+    let contents = Dictionary<string, string option> StringComparer.OrdinalIgnoreCase
 
     let existing name =
       match contents.TryGetValue name with
@@ -280,7 +277,7 @@ module Output =
     match read path with
     | None -> ()
     | Some content ->
-      let journal = JsonSerializer.Deserialize<OutputJournal>(content)
+      let journal = JsonSerializer.Deserialize<OutputJournal> content
 
       if
         isNull (box journal)
@@ -329,7 +326,7 @@ module Output =
       loadManifest options directory
       |> checkOwnership directory files
 
-    Directory.CreateDirectory(directory)
+    Directory.CreateDirectory directory
     |> ignore
 
     use outputLock =

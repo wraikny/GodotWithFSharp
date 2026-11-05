@@ -70,8 +70,7 @@ let compatibilityCases () =
 
 [<TestCaseSource(nameof compatibilityCases)>]
 let ``export compatibility distinguishes packed arrays and Godot collections`` (typ: Type) supported =
-  let implementation =
-    typedefof<InvalidFixtures.GenericExport<_>>.MakeGenericType(typ)
+  let implementation = typedefof<InvalidFixtures.GenericExport<_>>.MakeGenericType typ
 
   let diagnostics =
     try
@@ -107,42 +106,42 @@ let ``metadata providers retain property and method semantics without execution`
   match property.Default, method.Default with
   | StaticProvider(_, DefaultProviderMember.Property "Offset"),
     StaticProvider(_, DefaultProviderMember.Method "CreateOffset") -> ()
-  | other -> Assert.Fail($"Unexpected provider definitions: {other}")
+  | other -> Assert.Fail $"Unexpected provider definitions: {other}"
 
   let source = (Generator.generateDefinitions "Example" [| definition |]).[0].Content
-  Assert.That(source, Does.Contain("ExportDefaultValues.Offset;"))
-  Assert.That(source, Does.Contain("ExportDefaultValues.CreateOffset();"))
+  Assert.That(source, Does.Contain "ExportDefaultValues.Offset;")
+  Assert.That(source, Does.Contain "ExportDefaultValues.CreateOffset();")
 
 let literalCases () =
-  [ "System.Boolean", DefaultConstant.Boolean(true), box (true)
-    "System.String", DefaultConstant.String("quote\"\\\n\t\u0000"), box ("quote\"\\\n\t\u0000")
+  [ "System.Boolean", DefaultConstant.Boolean true, box true
+    "System.String", DefaultConstant.String "quote\"\\\n\t\u0000", box "quote\"\\\n\t\u0000"
     "System.String", DefaultConstant.Null, null
-    "System.Char", DefaultConstant.Character('\''), box ('\'')
-    "System.Byte", DefaultConstant.Byte(Byte.MaxValue), box (Byte.MaxValue)
-    "System.SByte", DefaultConstant.SByte(SByte.MinValue), box (SByte.MinValue)
-    "System.Int16", DefaultConstant.Int16(Int16.MinValue), box (Int16.MinValue)
-    "System.UInt16", DefaultConstant.UInt16(UInt16.MaxValue), box (UInt16.MaxValue)
-    "System.Int32", DefaultConstant.Int32(Int32.MinValue), box (Int32.MinValue)
-    "System.UInt32", DefaultConstant.UInt32(UInt32.MaxValue), box (UInt32.MaxValue)
-    "System.Int64", DefaultConstant.Int64(Int64.MinValue), box (Int64.MinValue)
-    "System.UInt64", DefaultConstant.UInt64(UInt64.MaxValue), box (UInt64.MaxValue)
-    "System.Int32", DefaultConstant.Int32(-1), box (-1)
-    "System.Single", DefaultConstant.Single(-1.25f), box (-1.25f)
-    "System.Single", DefaultConstant.Single(0.0f), box (0.0f)
-    "System.Single", DefaultConstant.Single(-0.0f), box (-0.0f)
-    "System.Double", DefaultConstant.Double(-2.5), box (-2.5)
-    "System.Double", DefaultConstant.Double(0.0), box (0.0)
-    "System.Double", DefaultConstant.Double(-0.0), box (-0.0)
-    "Example.Signed", DefaultConstant.Int64(-1L), box (-1L)
-    "Example.Signed", DefaultConstant.Int64(Int64.MinValue), box (Int64.MinValue)
-    "System.Single", DefaultConstant.Single(Single.MinValue), box (Single.MinValue)
-    "System.Single", DefaultConstant.Single(Single.NaN), box (Single.NaN)
-    "System.Single", DefaultConstant.Single(Single.PositiveInfinity), box (Single.PositiveInfinity)
-    "System.Single", DefaultConstant.Single(Single.NegativeInfinity), box (Single.NegativeInfinity)
-    "System.Double", DefaultConstant.Double(Double.MinValue), box (Double.MinValue)
-    "System.Double", DefaultConstant.Double(Double.NaN), box (Double.NaN)
-    "System.Double", DefaultConstant.Double(Double.PositiveInfinity), box (Double.PositiveInfinity)
-    "System.Double", DefaultConstant.Double(Double.NegativeInfinity), box (Double.NegativeInfinity) ]
+    "System.Char", DefaultConstant.Character '\'', box '\''
+    "System.Byte", DefaultConstant.Byte Byte.MaxValue, box Byte.MaxValue
+    "System.SByte", DefaultConstant.SByte SByte.MinValue, box SByte.MinValue
+    "System.Int16", DefaultConstant.Int16 Int16.MinValue, box Int16.MinValue
+    "System.UInt16", DefaultConstant.UInt16 UInt16.MaxValue, box UInt16.MaxValue
+    "System.Int32", DefaultConstant.Int32 Int32.MinValue, box Int32.MinValue
+    "System.UInt32", DefaultConstant.UInt32 UInt32.MaxValue, box UInt32.MaxValue
+    "System.Int64", DefaultConstant.Int64 Int64.MinValue, box Int64.MinValue
+    "System.UInt64", DefaultConstant.UInt64 UInt64.MaxValue, box UInt64.MaxValue
+    "System.Int32", DefaultConstant.Int32 -1, box -1
+    "System.Single", DefaultConstant.Single -1.25f, box -1.25f
+    "System.Single", DefaultConstant.Single 0.0f, box 0.0f
+    "System.Single", DefaultConstant.Single -0.0f, box -0.0f
+    "System.Double", DefaultConstant.Double -2.5, box -2.5
+    "System.Double", DefaultConstant.Double 0.0, box 0.0
+    "System.Double", DefaultConstant.Double -0.0, box -0.0
+    "Example.Signed", DefaultConstant.Int64 -1L, box -1L
+    "Example.Signed", DefaultConstant.Int64 Int64.MinValue, box Int64.MinValue
+    "System.Single", DefaultConstant.Single Single.MinValue, box Single.MinValue
+    "System.Single", DefaultConstant.Single Single.NaN, box Single.NaN
+    "System.Single", DefaultConstant.Single Single.PositiveInfinity, box Single.PositiveInfinity
+    "System.Single", DefaultConstant.Single Single.NegativeInfinity, box Single.NegativeInfinity
+    "System.Double", DefaultConstant.Double Double.MinValue, box Double.MinValue
+    "System.Double", DefaultConstant.Double Double.NaN, box Double.NaN
+    "System.Double", DefaultConstant.Double Double.PositiveInfinity, box Double.PositiveInfinity
+    "System.Double", DefaultConstant.Double Double.NegativeInfinity, box Double.NegativeInfinity ]
   |> List.map (fun (name, constant, value) -> TestCaseData(name, constant, value))
 
 [<TestCaseSource(nameof literalCases)>]
@@ -158,12 +157,11 @@ let ``portable defaults compile to the original CLR constant`` (name: string) (c
     (Generator.generateDefinitions "Example" [| node [| definition |] |])
       .[0].Content
 
-  let tree = CSharpSyntaxTree.ParseText(source)
+  let tree = CSharpSyntaxTree.ParseText source
 
   let references =
-    (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") :?> string)
-      .Split(Path.PathSeparator)
-    |> Array.map (fun path -> MetadataReference.CreateFromFile(path) :> MetadataReference)
+    (AppContext.GetData "TRUSTED_PLATFORM_ASSEMBLIES" :?> string).Split Path.PathSeparator
+    |> Array.map (fun path -> MetadataReference.CreateFromFile path :> MetadataReference)
 
   // Bind the complete generated class so assertions check C# semantics, not source spelling.
   let support =
@@ -182,7 +180,7 @@ namespace Example {{ public class Implementation {{ public Implementation(Godot.
       "Defaults",
       [| tree; support |],
       references,
-      CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+      CSharpCompilationOptions OutputKind.DynamicallyLinkedLibrary
     )
 
   let errors =
@@ -200,21 +198,21 @@ namespace Example {{ public class Implementation {{ public Implementation(Godot.
     )
     |> Seq.exactlyOne
 
-  let actual = compilation.GetSemanticModel(tree, false).GetConstantValue(initializer)
+  let actual = compilation.GetSemanticModel(tree, false).GetConstantValue initializer
   Assert.That(actual.HasValue, Is.True)
-  Assert.That(actual.Value, Is.EqualTo(value))
+  Assert.That(actual.Value, Is.EqualTo value)
 
   match value, actual.Value with
   | (:? float32 as expected), (:? float32 as actual) ->
-    Assert.That(BitConverter.SingleToInt32Bits(actual), Is.EqualTo(BitConverter.SingleToInt32Bits(expected)))
+    Assert.That(BitConverter.SingleToInt32Bits actual, Is.EqualTo(BitConverter.SingleToInt32Bits expected))
   | (:? double as expected), (:? double as actual) ->
-    Assert.That(BitConverter.DoubleToInt64Bits(actual), Is.EqualTo(BitConverter.DoubleToInt64Bits(expected)))
+    Assert.That(BitConverter.DoubleToInt64Bits actual, Is.EqualTo(BitConverter.DoubleToInt64Bits expected))
   | _ -> ()
 
 [<Test>]
 let ``ownership preflight rejects conflicts without creating a lock`` () =
   let directory =
-    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString("N"))
+    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString "N")
 
   Directory.CreateDirectory directory
   |> ignore
@@ -230,15 +228,15 @@ let ``ownership preflight rejects conflicts without creating a lock`` () =
     )
     |> ignore
 
-    Assert.That(Directory.GetFiles(directory), Is.EqualTo([| path |] :> obj))
-    Assert.That(File.ReadAllText(path), Is.EqualTo("// handwritten"))
+    Assert.That(Directory.GetFiles directory, Is.EqualTo([| path |] :> obj))
+    Assert.That(File.ReadAllText path, Is.EqualTo "// handwritten")
   finally
     Directory.Delete(directory, true)
 
 [<Test>]
 let ``no change generation preserves both source and manifest timestamps`` () =
   let directory =
-    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString("N"))
+    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString "N")
 
   try
     let files = Generator.generateDefinitions "Example" [| node [||] |]
@@ -260,7 +258,7 @@ let ``no change generation preserves both source and manifest timestamps`` () =
     Assert.That(changes.Delete, Is.Empty)
 
     for path in paths do
-      Assert.That(File.GetLastWriteTimeUtc(path), Is.EqualTo(timestamp))
+      Assert.That(File.GetLastWriteTimeUtc path, Is.EqualTo timestamp)
   finally
     if Directory.Exists directory then
       Directory.Delete(directory, true)

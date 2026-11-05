@@ -124,34 +124,33 @@ type HelperProbeImpl(node: Node) =
 
     valid <-
       Option.isNone (plain.TryGetImpl<HelperProbeImpl>())
-      && Option.isNone (node.TryGetNodeImpl<HelperProbeImpl>("Missing"))
-      && Option.isNone (node.TryGetRuntimeNode<Node, HelperProbeImpl>("Plain"))
-      && Option.isNone (node.TryGetRuntimeNode<Node, HelperProbeImpl>("Missing"))
-      && Option.isNone (node.TryGetRuntimeImpl<Node, HelperProbeImpl>("Plain"))
-      && Option.isNone (node.TryGetRuntimeNode<Node2D, Expected2DImpl>("."))
+      && Option.isNone (node.TryGetNodeImpl<HelperProbeImpl> "Missing")
+      && Option.isNone (node.TryGetRuntimeNode<Node, HelperProbeImpl> "Plain")
+      && Option.isNone (node.TryGetRuntimeNode<Node, HelperProbeImpl> "Missing")
+      && Option.isNone (node.TryGetRuntimeImpl<Node, HelperProbeImpl> "Plain")
+      && Option.isNone (node.TryGetRuntimeNode<Node2D, Expected2DImpl> ".")
       && Option.isNone (node.TryGetImpl<BorrowedProbeImpl>())
-      && obj.ReferenceEquals(this, node.GetParent().GetRuntimeImpl<Node, HelperProbeImpl>(selfPath))
-      && obj.ReferenceEquals(node, node.GetParent().GetRuntimeNode<Node, HelperProbeImpl>(selfPath))
+      && obj.ReferenceEquals(this, node.GetParent().GetRuntimeImpl<Node, HelperProbeImpl> selfPath)
+      && obj.ReferenceEquals(node, node.GetParent().GetRuntimeNode<Node, HelperProbeImpl> selfPath)
 
     let counted = new CountingRuntimeNode(Name = "Counted")
     node.AddChild counted
 
     let queries =
-      [ (fun () -> obj.ReferenceEquals(counted.Expected, counted.GetUnsafeImpl<CountingImpl>()))
-        (fun () ->
+      [ fun () -> obj.ReferenceEquals(counted.Expected, counted.GetUnsafeImpl<CountingImpl>())
+        fun () ->
           counted.TryGetImpl<CountingImpl>()
           |> Option.exists (fun impl -> obj.ReferenceEquals(impl, counted.Expected))
-        )
-        (fun () -> obj.ReferenceEquals(counted, node.GetRuntimeNode<Node, CountingImpl>("Counted")))
-        (fun () ->
-          node.TryGetRuntimeNode<Node, CountingImpl>("Counted")
+
+        fun () -> obj.ReferenceEquals(counted, node.GetRuntimeNode<Node, CountingImpl> "Counted")
+        fun () ->
+          node.TryGetRuntimeNode<Node, CountingImpl> "Counted"
           |> Option.exists (fun child -> obj.ReferenceEquals(child, counted))
-        )
-        (fun () -> obj.ReferenceEquals(counted.Expected, node.GetRuntimeImpl<Node, CountingImpl>("Counted")))
-        (fun () ->
-          node.TryGetRuntimeImpl<Node, CountingImpl>("Counted")
-          |> Option.exists (fun impl -> obj.ReferenceEquals(impl, counted.Expected))
-        ) ]
+
+        fun () -> obj.ReferenceEquals(counted.Expected, node.GetRuntimeImpl<Node, CountingImpl> "Counted")
+        fun () ->
+          node.TryGetRuntimeImpl<Node, CountingImpl> "Counted"
+          |> Option.exists (fun impl -> obj.ReferenceEquals(impl, counted.Expected)) ]
 
     for query in queries do
       counted.Reads <- 0
@@ -161,7 +160,7 @@ type HelperProbeImpl(node: Node) =
     counted.Free()
 
     try
-      node.GetRuntimeNode<Node, HelperProbeImpl>("Plain")
+      node.GetRuntimeNode<Node, HelperProbeImpl> "Plain"
       |> ignore
 
       valid <- false
@@ -176,7 +175,7 @@ type HelperProbeImpl(node: Node) =
 
     use scene = new PackedScene()
     let root = new Node()
-    scene.Pack(root) |> ignore
+    scene.Pack root |> ignore
     root.Free()
 
     try

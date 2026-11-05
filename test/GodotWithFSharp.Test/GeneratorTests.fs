@@ -17,10 +17,9 @@ let private generate () =
 
 let private withDirectory action =
   let path =
-    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString("N"))
+    Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString "N")
 
-  Directory.CreateDirectory(path)
-  |> ignore
+  Directory.CreateDirectory path |> ignore
 
   try
     action path
@@ -38,18 +37,18 @@ let ``discovers annotated types and forwards exports and virtual methods`` () =
       "public partial class ExampleNode"
       "global::GodotWithFSharp.RuntimeObject<global::Godot.Node,"
       "Impl = new global::GodotWithFSharp.Test.Fixtures.ExampleImpl(this)" ] do
-    Assert.That(code, Does.Contain(expected))
+    Assert.That(code, Does.Contain expected)
 
-  Assert.That(code, Does.Contain("private global::System.Double Speed"))
-  Assert.That(code, Does.Contain("return _godotExport_Speed;"))
-  Assert.That(code, Does.Contain("Impl.Speed = value;"))
-  Assert.That(code, Does.Contain("global::Godot.PropertyHint)1"))
-  Assert.That(code, Does.Contain("private global::System.String @event"))
-  Assert.That(code, Does.Contain("public override void _Process(global::System.Double arg0)"))
-  Assert.That(code, Does.Contain("Impl._Ready();"))
-  Assert.That(code, Does.Contain("Impl.Update(arg0);"))
-  Assert.That(code, Does.Contain("return Impl.GetWarnings();"))
-  Assert.That(code, Does.Not.Contain("NotForwarded"))
+  Assert.That(code, Does.Contain "private global::System.Double Speed")
+  Assert.That(code, Does.Contain "return _godotExport_Speed;")
+  Assert.That(code, Does.Contain "Impl.Speed = value;")
+  Assert.That(code, Does.Contain "global::Godot.PropertyHint)1")
+  Assert.That(code, Does.Contain "private global::System.String @event")
+  Assert.That(code, Does.Contain "public override void _Process(global::System.Double arg0)")
+  Assert.That(code, Does.Contain "Impl._Ready();")
+  Assert.That(code, Does.Contain "Impl.Update(arg0);")
+  Assert.That(code, Does.Contain "return Impl.GetWarnings();")
+  Assert.That(code, Does.Not.Contain "NotForwarded")
 
 [<Test>]
 let ``named overrides declare Godot names and forward to implementation names`` () =
@@ -68,7 +67,7 @@ let ``named overrides declare Godot names and forward to implementation names`` 
     methods
     |> Array.map (fun node -> node.Identifier.ValueText)
 
-  Assert.That(names, Is.EquivalentTo([| "_Ready"; "_Process"; "_GetConfigurationWarnings" |]))
+  Assert.That(names, Is.EquivalentTo [| "_Ready"; "_Process"; "_GetConfigurationWarnings" |])
 
   let processMethod =
     methods
@@ -84,8 +83,8 @@ let ``named overrides declare Godot names and forward to implementation names`` 
     |> Seq.exactlyOne
 
   let target = invocation.Expression :?> MemberAccessExpressionSyntax
-  Assert.That(target.Name.Identifier.ValueText, Is.EqualTo("Update"))
-  Assert.That(invocation.ArgumentList.Arguments.Count, Is.EqualTo(1))
+  Assert.That(target.Name.Identifier.ValueText, Is.EqualTo "Update")
+  Assert.That(invocation.ArgumentList.Arguments.Count, Is.EqualTo 1)
 
 [<Test>]
 let ``builds Roslyn syntax and preserves literal values when rendered`` () =
@@ -100,10 +99,10 @@ let ``builds Roslyn syntax and preserves literal values when rendered`` () =
     )
     |> Seq.exactlyOne
 
-  Assert.That(declaration.Identifier.ValueText, Is.EqualTo("ExampleNode"))
-  Assert.That(declaration.BaseList.Types.Count, Is.EqualTo(2))
+  Assert.That(declaration.Identifier.ValueText, Is.EqualTo "ExampleNode")
+  Assert.That(declaration.BaseList.Types.Count, Is.EqualTo 2)
   let source = (generate ()).[0].Content
-  let parsed = CSharpSyntaxTree.ParseText(source)
+  let parsed = CSharpSyntaxTree.ParseText source
 
   Assert.That(
     parsed.GetDiagnostics()
@@ -115,13 +114,13 @@ let ``builds Roslyn syntax and preserves literal values when rendered`` () =
     parsed.GetRoot().DescendantNodes()
     |> Seq.choose (
       function
-      | :? LiteralExpressionSyntax as node when node.IsKind(SyntaxKind.StringLiteralExpression) ->
+      | :? LiteralExpressionSyntax as node when node.IsKind SyntaxKind.StringLiteralExpression ->
         Some node.Token.ValueText
       | _ -> None
     )
-    |> Seq.find (fun value -> value.StartsWith("0,10,0.5"))
+    |> Seq.find (fun value -> value.StartsWith "0,10,0.5")
 
-  Assert.That(hint, Is.EqualTo("0,10,0.5,quote\"\\\n\t\u0000"))
+  Assert.That(hint, Is.EqualTo "0,10,0.5,quote\"\\\n\t\u0000")
   let keywordSyntax = Generator.generateSyntax "Example.class" typeof<KeywordImpl>
 
   let keywordClass =
@@ -133,8 +132,8 @@ let ``builds Roslyn syntax and preserves literal values when rendered`` () =
     )
     |> Seq.exactlyOne
 
-  Assert.That(keywordClass.Identifier.Text, Is.EqualTo("@class"))
-  Assert.That(keywordClass.Identifier.ValueText, Is.EqualTo("class"))
+  Assert.That(keywordClass.Identifier.Text, Is.EqualTo "@class")
+  Assert.That(keywordClass.Identifier.ValueText, Is.EqualTo "class")
 
 [<Test>]
 let ``formats nested generics and array ranks`` () =
@@ -142,13 +141,13 @@ let ``formats nested generics and array ranks`` () =
 
   Assert.That(
     Generator.formatTypeName typ,
-    Is.EqualTo(
+    Is.EqualTo
       "global::System.Collections.Generic.Dictionary<global::System.String, global::System.Int32[, ]>.KeyCollection"
-    )
+
   )
 
   let mixedArray = typeof<int>.MakeArrayType(2).MakeArrayType()
-  Assert.That(Generator.formatTypeName mixedArray, Is.EqualTo("global::System.Int32[][, ]"))
+  Assert.That(Generator.formatTypeName mixedArray, Is.EqualTo "global::System.Int32[][, ]")
 
 [<Test>]
 let ``rejects invalid namespaces and duplicate output names`` () =
@@ -191,23 +190,23 @@ let ``rejects invalid implementation contracts before writing files`` () =
         |> ignore
       )
 
-    Assert.That(error.Message, Does.Contain(expected))
+    Assert.That(error.Message, Does.Contain expected)
 
 [<Test>]
 let ``writes incrementally and only removes owned stale files`` () =
   withDirectory (fun dir ->
     let files = generate ()
     Generator.writeFiles dir files
-    Assert.That(File.ReadAllText(Path.Combine(dir, Output.manifestName)), Does.Not.Contain("\r"))
+    Assert.That(File.ReadAllText(Path.Combine(dir, Output.manifestName)), Does.Not.Contain "\r")
     let retained = Path.Combine(dir, files.[0].Name)
     let oldTime = DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc)
     File.SetLastWriteTimeUtc(retained, oldTime)
     let manual = Path.Combine(dir, "Manual.cs")
     File.WriteAllText(manual, "// Handwritten")
     Generator.writeFiles dir [| files.[0] |]
-    Assert.That(File.GetLastWriteTimeUtc(retained), Is.EqualTo(oldTime))
+    Assert.That(File.GetLastWriteTimeUtc retained, Is.EqualTo oldTime)
     Assert.That(File.Exists(Path.Combine(dir, files.[1].Name)), Is.False)
-    Assert.That(File.ReadAllText manual, Is.EqualTo("// Handwritten"))
+    Assert.That(File.ReadAllText manual, Is.EqualTo "// Handwritten")
   )
 
 [<Test>]
@@ -218,7 +217,7 @@ let ``refuses overwriting handwritten files before changing any output`` () =
     Assert.Throws<InvalidOperationException>(fun () -> Generator.writeFiles dir (generate ()))
     |> ignore
 
-    Assert.That(Directory.GetFiles(dir).Length, Is.EqualTo(1))
+    Assert.That(Directory.GetFiles(dir).Length, Is.EqualTo 1)
   )
 
 [<Test>]
@@ -229,14 +228,14 @@ let ``rejects unsafe output paths`` () =
     Assert.Throws<ArgumentException>(fun () -> Generator.writeFiles dir [| { file with Name = "../Outside.cs" } |])
     |> ignore
 
-    Assert.That(Directory.GetFiles(dir), Is.Empty)
+    Assert.That(Directory.GetFiles dir, Is.Empty)
   )
 
 [<Test>]
 let ``CLI validates arguments and generates from an external assembly`` () =
   Assert.That(Program.run [| "--help" |], Is.Zero)
-  Assert.That(Program.run [||], Is.EqualTo(1))
-  Assert.That(Program.run [| "--unknown" |], Is.EqualTo(1))
+  Assert.That(Program.run [||], Is.EqualTo 1)
+  Assert.That(Program.run [| "--unknown" |], Is.EqualTo 1)
 
   withDirectory (fun dir ->
     Assert.That(
@@ -252,12 +251,12 @@ let ``CLI validates arguments and generates from an external assembly`` () =
       Is.Zero
     )
 
-    Assert.That(Directory.GetFiles(dir, "*.cs").Length, Is.EqualTo(2))
+    Assert.That(Directory.GetFiles(dir, "*.cs").Length, Is.EqualTo 2)
 
     use manifest =
       Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, Output.manifestName)))
 
-    Assert.That(manifest.RootElement.GetProperty("Owner").GetString(), Is.EqualTo("GodotWithFSharp"))
+    Assert.That(manifest.RootElement.GetProperty("Owner").GetString(), Is.EqualTo "GodotWithFSharp")
 
     Assert.That(
       Program.run
@@ -267,7 +266,7 @@ let ``CLI validates arguments and generates from an external assembly`` () =
            "Example"
            "--output"
            dir |],
-      Is.EqualTo(1)
+      Is.EqualTo 1
     )
   )
 
@@ -293,21 +292,21 @@ let ``generated CSharp compiles against the real runtime contracts`` () =
       $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup>{references}</ItemGroup></Project>"
 
     File.WriteAllText(Path.Combine(dir, "Generated.csproj"), project)
-    let start = ProcessStartInfo("dotnet")
+    let start = ProcessStartInfo "dotnet"
     start.WorkingDirectory <- dir
 
     for arg in [ "build"; "Generated.csproj"; "--nologo"; "--verbosity"; "quiet" ] do
-      start.ArgumentList.Add(arg)
+      start.ArgumentList.Add arg
 
     start.RedirectStandardOutput <- true
     start.RedirectStandardError <- true
-    use proc = Process.Start(start)
+    use proc = Process.Start start
     let stdout = proc.StandardOutput.ReadToEndAsync()
     let stderr = proc.StandardError.ReadToEndAsync()
 
-    if not (proc.WaitForExit(120000)) then
-      proc.Kill(true)
-      Assert.Fail("Generated C# compilation timed out.")
+    if not (proc.WaitForExit 120000) then
+      proc.Kill true
+      Assert.Fail "Generated C# compilation timed out."
 
     Assert.That(proc.ExitCode, Is.Zero, stdout.Result + stderr.Result)
   )
@@ -328,7 +327,7 @@ let ``reports all node collisions before rendering a batch`` () =
     error.Diagnostics
     |> Array.filter (fun d -> d.Code = "GFS015")
     |> Array.length,
-    Is.EqualTo(2)
+    Is.EqualTo 2
   )
 
   Assert.That(
@@ -342,8 +341,8 @@ let ``exports hiding accessible base members warn without preventing generation`
   let analysis =
     Analysis.analyzeTypesWithWarnings [ typeof<InvalidFixtures.ShadowingExports> ]
 
-  Assert.That(analysis.Nodes.Length, Is.EqualTo(1))
-  Assert.That(analysis.Warnings.Length, Is.EqualTo(4))
+  Assert.That(analysis.Nodes.Length, Is.EqualTo 1)
+  Assert.That(analysis.Warnings.Length, Is.EqualTo 4)
 
   for name in [ "_Notification"; "Name"; "NotificationPredelete"; "TreeEntered" ] do
     Assert.That(
@@ -351,28 +350,28 @@ let ``exports hiding accessible base members warn without preventing generation`
       |> Array.exists (fun warning ->
         warning.Code = "GFS018"
         && warning.Target.EndsWith("." + name)
-        && warning.Message.Contains("Rename")
+        && warning.Message.Contains "Rename"
       ),
       Is.True
     )
 
   Assert.That(
     analysis.Warnings
-    |> Array.exists (fun warning -> warning.Target.EndsWith(".Secret")),
+    |> Array.exists (fun warning -> warning.Target.EndsWith ".Secret"),
     Is.False,
     "An inaccessible private base member is not a hiding warning."
   )
 
   let files = Generator.generateDefinitions "Example" analysis.Nodes
-  Assert.That(files.[0].Content, Does.Contain("private global::System.Int32 _Notification"))
-  Assert.That(files.[0].Content, Does.Not.Contain("public override void _Notification"))
+  Assert.That(files.[0].Content, Does.Contain "private global::System.Int32 _Notification")
+  Assert.That(files.[0].Content, Does.Not.Contain "public override void _Notification")
 
   let borrowed =
     Analysis.analyzeTypesWithWarnings [ typeof<InvalidFixtures.BorrowedShadowing> ]
 
-  Assert.That(borrowed.Nodes.Length, Is.EqualTo(1))
-  Assert.That(borrowed.Warnings.Length, Is.EqualTo(1))
-  Assert.That(borrowed.Warnings.[0].Code, Is.EqualTo("GFS018"))
+  Assert.That(borrowed.Nodes.Length, Is.EqualTo 1)
+  Assert.That(borrowed.Warnings.Length, Is.EqualTo 1)
+  Assert.That(borrowed.Warnings.[0].Code, Is.EqualTo "GFS018")
 
   let ordinary = Analysis.analyzeTypesWithWarnings [ typeof<ExampleImpl> ]
   Assert.That(ordinary.Warnings, Is.Empty)
@@ -402,7 +401,7 @@ let ``automatic disposal members are validated before any output is written`` ()
   let borrowed =
     Generator.generateTypes "Example" [ typeof<InvalidFixtures.BorrowedNotificationName> ]
 
-  Assert.That(borrowed.[0].Content, Does.Not.Contain("public override void _Notification"))
+  Assert.That(borrowed.[0].Content, Does.Not.Contain "public override void _Notification")
 
 [<Test>]
 let ``nonpublic attributes including inherited private members are diagnosed`` () =
@@ -421,7 +420,7 @@ let ``nonpublic attributes including inherited private members are diagnosed`` (
       error.Diagnostics
       |> Array.exists (fun d ->
         d.Code = code
-        && d.Target.EndsWith(target)
+        && d.Target.EndsWith target
       ),
       Is.True,
       $"Expected {code} for {target}: {error.Message}"
@@ -431,16 +430,14 @@ let ``nonpublic attributes including inherited private members are diagnosed`` (
 let ``automatic notification checks sealed and abstract base callbacks`` () =
   let references =
     seq {
-      yield!
-        (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") :?> string)
-          .Split(Path.PathSeparator)
+      yield! (AppContext.GetData "TRUSTED_PLATFORM_ASSEMBLIES" :?> string).Split Path.PathSeparator
 
       yield typeof<Godot.Node>.Assembly.Location
       yield typeof<Impl>.Assembly.Location
       yield typeof<unit>.Assembly.Location
     }
     |> Seq.distinct
-    |> Seq.map (fun path -> MetadataReference.CreateFromFile(path) :> MetadataReference)
+    |> Seq.map (fun path -> MetadataReference.CreateFromFile path :> MetadataReference)
     |> Seq.toArray
 
   let source =
@@ -475,17 +472,17 @@ namespace NotificationInputs {
   let input =
     CSharpCompilation.Create(
       "NotificationInputs"
-      + Guid.NewGuid().ToString("N"),
+      + Guid.NewGuid().ToString "N",
       [| source |],
       references,
-      CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+      CSharpCompilationOptions OutputKind.DynamicallyLinkedLibrary
     )
 
   use image = new MemoryStream()
-  let emitted = input.Emit(image)
+  let emitted = input.Emit image
   Assert.That(emitted.Success, Is.True, String.Join("\n", emitted.Diagnostics))
   let bytes = image.ToArray()
-  let assembly = Reflection.Assembly.Load(bytes)
+  let assembly = Reflection.Assembly.Load bytes
 
   let error =
     Assert.Throws<GenerationException>(fun () ->
@@ -518,8 +515,8 @@ namespace NotificationInputs {
     CSharpCompilation.Create(
       "GeneratedNotification",
       [| CSharpSyntaxTree.ParseText(generated.[0].Content) |],
-      Array.append references [| MetadataReference.CreateFromImage(bytes) :> MetadataReference |],
-      CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+      Array.append references [| MetadataReference.CreateFromImage bytes :> MetadataReference |],
+      CSharpCompilationOptions OutputKind.DynamicallyLinkedLibrary
     )
 
   Assert.That(
@@ -558,15 +555,15 @@ let ``export defaults are explicit typed and never evaluated by generation`` () 
   let files =
     Generator.generateTypes "Example" [ typeof<InvalidFixtures.MetadataOnlyDefault> ]
 
-  Assert.That(files.[0].Content, Does.Contain("ExplodingDefaultProvider.Value"))
+  Assert.That(files.[0].Content, Does.Contain "ExplodingDefaultProvider.Value")
   let code = (generate ()).[0].Content
 
   Assert.That(
     code,
-    Does.Contain("_godotExport_Offset = global::GodotWithFSharp.Test.Fixtures.ExportDefaultValues.Offset")
+    Does.Contain "_godotExport_Offset = global::GodotWithFSharp.Test.Fixtures.ExportDefaultValues.Offset"
   )
 
-  Assert.That(code, Does.Contain("Impl.Speed = _godotExport_Speed"))
+  Assert.That(code, Does.Contain "Impl.Speed = _godotExport_Speed")
 
 [<Test>]
 let ``lifetime generation owns disposal and composes notification callbacks`` () =
@@ -574,11 +571,11 @@ let ``lifetime generation owns disposal and composes notification callbacks`` ()
     (Generator.generateTypes "Example" [ typeof<InvalidFixtures.OwnedImplementation> ])
       .[0].Content
 
-  Assert.That(code, Does.Contain("global::Godot.ToolAttribute"))
-  Assert.That(code, Does.Contain("NotificationPredelete"))
-  Assert.That(code, Does.Contain("finally"))
-  Assert.That(code, Does.Contain("Impl.Notify(arg0)"))
-  Assert.That(code, Does.Contain("global::System.IDisposable"))
+  Assert.That(code, Does.Contain "global::Godot.ToolAttribute")
+  Assert.That(code, Does.Contain "NotificationPredelete")
+  Assert.That(code, Does.Contain "finally")
+  Assert.That(code, Does.Contain "Impl.Notify(arg0)")
+  Assert.That(code, Does.Contain "global::System.IDisposable")
 
   let syntax =
     Generator.generateSyntax "Example" typeof<InvalidFixtures.OwnedImplementation>
@@ -596,14 +593,14 @@ let ``lifetime generation owns disposal and composes notification callbacks`` ()
     methods
     |> Array.filter ((=) "_Notification")
     |> Array.length,
-    Is.EqualTo(1)
+    Is.EqualTo 1
   )
 
   let borrowed =
     (Generator.generateTypes "Example" [ typeof<InvalidFixtures.BorrowedImplementation> ])
       .[0].Content
 
-  Assert.That(borrowed, Does.Not.Contain("NotificationPredelete"))
+  Assert.That(borrowed, Does.Not.Contain "NotificationPredelete")
 
 [<Test>]
 let ``output requires explicit empty generation and preserves Godot uid files`` () =
@@ -616,7 +613,7 @@ let ``output requires explicit empty generation and preserves Godot uid files`` 
     Assert.Throws<InvalidOperationException>(fun () -> Generator.writeFiles directory [||])
     |> ignore
 
-    Assert.That(Directory.GetFiles(directory, "*.cs").Length, Is.EqualTo(files.Length))
+    Assert.That(Directory.GetFiles(directory, "*.cs").Length, Is.EqualTo files.Length)
 
     Output.write
       { Output.defaults with
@@ -626,7 +623,7 @@ let ``output requires explicit empty generation and preserves Godot uid files`` 
     |> ignore
 
     Assert.That(Directory.GetFiles(directory, "*.cs"), Is.Empty)
-    Assert.That(File.ReadAllText uid, Is.EqualTo("uid://example"))
+    Assert.That(File.ReadAllText uid, Is.EqualTo "uid://example")
   )
 
 [<Test>]
@@ -647,7 +644,7 @@ let ``output rejects another owner or edited generated source`` () =
     Assert.Throws<InvalidOperationException>(fun () -> Generator.writeFiles directory files)
     |> ignore
 
-    Assert.That(File.ReadAllText path, Does.EndWith("// manual change"))
+    Assert.That(File.ReadAllText path, Does.EndWith "// manual change")
   )
 
 [<Test>]
@@ -656,7 +653,7 @@ let ``output dry run is read only and legacy adoption is explicit`` () =
     let files = generate ()
     let target = Path.Combine(directory, "dry-run")
     let changes = Output.plan Output.defaults target files
-    Assert.That(changes.Write.Length, Is.EqualTo(files.Length))
+    Assert.That(changes.Write.Length, Is.EqualTo files.Length)
     Assert.That(Directory.Exists target, Is.False)
     File.WriteAllText(Path.Combine(directory, files.[0].Name), files.[0].Content)
 
@@ -698,7 +695,7 @@ let ``output recovers an interrupted transaction before generating`` () =
                 AfterHash = hash |} |] |}
 
     let journalPath = Path.Combine(directory, ".godotwithfsharp.transaction.json")
-    File.WriteAllText(journalPath, Text.Json.JsonSerializer.Serialize(journal))
+    File.WriteAllText(journalPath, Text.Json.JsonSerializer.Serialize journal)
     Generator.writeFiles directory files
     Assert.That(File.ReadAllText path, Is.EqualTo(files.[0].Content))
     Assert.That(File.Exists journalPath, Is.False)
@@ -729,7 +726,7 @@ let ``input set changes require explicit acknowledgement`` () =
     Output.write { changed with AllowInputChange = true } directory files
     |> ignore
 
-    Assert.That(File.ReadAllText(Path.Combine(directory, Output.manifestName)), Does.Contain("Different.dll"))
+    Assert.That(File.ReadAllText(Path.Combine(directory, Output.manifestName)), Does.Contain "Different.dll")
   )
 
 [<Test>]
@@ -752,13 +749,13 @@ let ``recovery preserves changes made after an interrupted transaction`` () =
                 AfterHash = hash |} |] |}
 
     let journalPath = Path.Combine(directory, ".godotwithfsharp.transaction.json")
-    File.WriteAllText(journalPath, Text.Json.JsonSerializer.Serialize(journal))
+    File.WriteAllText(journalPath, Text.Json.JsonSerializer.Serialize journal)
     let manual = partial + "// edited afterwards"
     File.WriteAllText(path, manual)
 
     Assert.Throws<InvalidOperationException>(fun () -> Generator.writeFiles directory files)
     |> ignore
 
-    Assert.That(File.ReadAllText path, Is.EqualTo(manual))
+    Assert.That(File.ReadAllText path, Is.EqualTo manual)
     Assert.That(File.Exists journalPath, Is.True)
   )

@@ -28,7 +28,7 @@ module Analysis =
       || field.IsFamily
       || field.IsFamilyOrAssembly
     | :? PropertyInfo as prop ->
-      prop.GetAccessors(true)
+      prop.GetAccessors true
       |> Array.exists (fun method -> accessibleMethod method)
     | :? EventInfo as event ->
       [| event.AddMethod; event.RemoveMethod; event.RaiseMethod |]
@@ -59,7 +59,7 @@ module Analysis =
 
   let private properties (typ: Type) =
     Array.append
-      (typ.GetProperties(memberFlags))
+      (typ.GetProperties memberFlags)
       (baseTypes typ
        |> Seq.collect (fun parent ->
          parent.GetProperties(
@@ -68,14 +68,14 @@ module Analysis =
          )
        )
        |> Seq.filter (fun prop ->
-         prop.GetAccessors(true)
+         prop.GetAccessors true
          |> Array.forall _.IsPrivate
        )
        |> Seq.toArray)
 
   let private methods (typ: Type) =
     Array.append
-      (typ.GetMethods(memberFlags))
+      (typ.GetMethods memberFlags)
       (baseTypes typ
        |> Seq.collect (fun parent ->
          parent.GetMethods(
@@ -204,8 +204,8 @@ module Analysis =
 
       (name = "Godot.Collections.Array`1"
        || name = "Godot.Collections.Dictionary`2")
-      && (typ.GetGenericArguments()
-          |> Array.forall variantCompatible)
+      && typ.GetGenericArguments()
+         |> Array.forall variantCompatible
     else
       false
 
@@ -293,8 +293,8 @@ module Analysis =
           || not prop.SetMethod.IsPublic
           || prop.GetMethod.IsStatic
           || prop.SetMethod.IsStatic
-          || (prop.SetMethod.ReturnParameter.GetRequiredCustomModifiers()
-              |> Array.exists (fun t -> t.FullName = "System.Runtime.CompilerServices.IsExternalInit"))
+          || prop.SetMethod.ReturnParameter.GetRequiredCustomModifiers()
+             |> Array.exists (fun t -> t.FullName = "System.Runtime.CompilerServices.IsExternalInit")
         then
           report "GFS010" ("." + prop.Name) "Exported properties must have public instance get/set accessors."
 
@@ -377,12 +377,12 @@ module Analysis =
           not method.IsPublic
           || method.IsStatic
           || method.IsGenericMethod
-          || (ps
-              |> Array.exists (fun p ->
-                p.IsByRef
-                || p.IsPointer
-                || p.ContainsGenericParameters
-              ))
+          || ps
+             |> Array.exists (fun p ->
+               p.IsByRef
+               || p.IsPointer
+               || p.ContainsGenericParameters
+             )
           || method.ReturnType.IsByRef
           || method.ReturnType.IsPointer
         then
@@ -405,12 +405,12 @@ module Analysis =
               && not m.IsFinal
               && not m.IsGenericMethod
               && TypeIdentity.same m.ReturnType method.ReturnType
-              && (let bp =
-                    m.GetParameters()
-                    |> Array.map _.ParameterType in
+              && let bp =
+                   m.GetParameters()
+                   |> Array.map _.ParameterType in
 
-                  bp.Length = ps.Length
-                  && Array.forall2 TypeIdentity.same bp ps)
+                 bp.Length = ps.Length
+                 && Array.forall2 TypeIdentity.same bp ps
             )
 
         if Option.isNone matched then
@@ -456,14 +456,14 @@ module Analysis =
         |> Array.filter _.IsAbstract do
         if
           not (
-            (autoDispose
-             && notificationSignature required)
-            || (overrides
-                |> Seq.exists (fun m ->
-                  m.Name = required.Name
-                  && m.Parameters = (required.GetParameters()
-                                     |> Array.map (fun p -> TypeReference.ofType p.ParameterType))
-                ))
+            autoDispose
+            && notificationSignature required
+            || overrides
+               |> Seq.exists (fun m ->
+                 m.Name = required.Name
+                 && m.Parameters = (required.GetParameters()
+                                    |> Array.map (fun p -> TypeReference.ofType p.ParameterType))
+               )
           )
         then
           report "GFS016" "" $"Abstract base member must be implemented: {required.Name}."
@@ -474,7 +474,7 @@ module Analysis =
     let diagnostics = ResizeArray<GenerationDiagnostic>()
     let warnings = ResizeArray<GenerationDiagnostic>()
     let nodes = ResizeArray<NodeDefinition>()
-    let names = HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    let names = HashSet<string> StringComparer.OrdinalIgnoreCase
 
     for typ in types do
       match attribute attributeName typ with
@@ -527,7 +527,7 @@ module Analysis =
           report "GFS003" "" $"Duplicate generated filename: {name}.cs."
 
         validateImplementation typ baseType report
-        let memberNames = HashSet<string>(StringComparer.Ordinal)
+        let memberNames = HashSet<string> StringComparer.Ordinal
         memberNames.Add "Impl" |> ignore
 
         memberNames.Add "_godotImplementationDisposed"

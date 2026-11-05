@@ -25,7 +25,7 @@ type GenerateGodotNode(name: string, ty: Type) =
 type GenerateGodotOverride(methodName: string) =
   inherit Attribute()
   /// Forwards the Godot method with the same name as the annotated implementation method.
-  new() = GenerateGodotOverride(null)
+  new() = GenerateGodotOverride null
   /// Gets the Godot callback name, or null when the implementation method's name is used.
   member _.GetGodotName() = methodName
 
@@ -90,7 +90,7 @@ module Extension =
     if not (GodotObject.IsInstanceValid parent) then
       None
     else
-      match box (parent.GetNodeOrNull<Node>(path)) with
+      match box (parent.GetNodeOrNull<Node> path) with
       | :? 'node as child when GodotObject.IsInstanceValid child ->
         match box child with
         | :? RuntimeObject<'node, 'impl> as runtime ->
@@ -99,7 +99,7 @@ module Extension =
           if isNull (box impl) then
             None
           else
-            Some(struct (child, impl))
+            Some struct (child, impl)
         | _ -> None
       | _ -> None
 
@@ -135,14 +135,14 @@ module Extension =
       if not (GodotObject.IsInstanceValid this) then
         None
       else
-        let child = this.GetNodeOrNull<Node>(path)
+        let child = this.GetNodeOrNull<Node> path
         if isNull child then None else child.TryGetImpl<'impl>()
 
     /// <summary>Gets a child implementation using the implementation-only contract.</summary>
     /// <param name="path">A Godot node path relative to this node.</param>
     /// <exception cref="System.InvalidOperationException">The path has no live node exposing a nonnull matching implementation.</exception>
     member this.GetNodeImpl<'impl when 'impl :> Impl>(path: NodePath) =
-      match this.TryGetNodeImpl<'impl>(path) with
+      match this.TryGetNodeImpl<'impl> path with
       | Some impl -> impl
       | None -> invalidOp $"Node at '{path}' does not expose an implementation of {typeof<'impl>.FullName}."
 
@@ -162,7 +162,7 @@ module Extension =
     member this.GetRuntimeNode<'node, 'impl when 'node :> Node and 'node: not struct and 'impl :> Impl<'node>>
       (path: NodePath)
       =
-      match this.TryGetRuntimeNode<'node, 'impl>(path) with
+      match this.TryGetRuntimeNode<'node, 'impl> path with
       | Some node -> node
       | None ->
         invalidOp

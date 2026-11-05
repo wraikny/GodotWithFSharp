@@ -14,14 +14,13 @@ type MainImpl(node: Node) =
   let mutable initialPosition = Vector2.Zero
   let mutable resetCount = 0
 
-  let bouncer () =
-    node.GetNodeImpl<BouncerImpl>("Bouncer")
+  let bouncer () = node.GetNodeImpl<BouncerImpl> "Bouncer"
 
   let bouncerNode () =
-    node.GetRuntimeNode<Node2D, BouncerImpl>("Bouncer")
+    node.GetRuntimeNode<Node2D, BouncerImpl> "Bouncer"
 
-  let status () = node.GetNode<Label>("UI/Status")
-  let resetButton () = node.GetNode<Button>("UI/Reset")
+  let status () = node.GetNode<Label> "UI/Status"
+  let resetButton () = node.GetNode<Button> "UI/Reset"
 
   interface Impl<Node>
 
@@ -47,9 +46,9 @@ type MainImpl(node: Node) =
 
     if smokeTest && frames = 30 then
       // Check the scene export, forwarded callbacks, runtime helpers and signal wiring.
-      let moved = position.DistanceTo(initialPosition) > 0.0f
+      let moved = position.DistanceTo initialPosition > 0.0f
 
-      (resetButton ()).EmitSignal(Button.SignalName.Pressed)
+      (resetButton ()).EmitSignal Button.SignalName.Pressed
       |> ignore
 
       let reset =
@@ -61,8 +60,8 @@ type MainImpl(node: Node) =
         && reset
         && (bouncer ()).Speed = 240.0f
       then
-        GD.Print("EXAMPLE_SMOKE_TEST_OK")
-        node.GetTree().Quit(0)
+        GD.Print "EXAMPLE_SMOKE_TEST_OK"
+        node.GetTree().Quit 0
       else
-        GD.PushError($"Example smoke test failed: moved={moved}, reset={reset}, speed={(bouncer ()).Speed}")
-        node.GetTree().Quit(1)
+        GD.PushError $"Example smoke test failed: moved={moved}, reset={reset}, speed={(bouncer ()).Speed}"
+        node.GetTree().Quit 1
