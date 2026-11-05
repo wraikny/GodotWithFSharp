@@ -1,4 +1,4 @@
-﻿#!dotnet fsi
+#!dotnet fsi
 
 #r "nuget: Fake.Core.Target, 6.2.0"
 #r "nuget: Fake.DotNet.Cli, 6.2.0"

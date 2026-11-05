@@ -1,2 +1,38 @@
-# Normalize EOL for all files that Git considers text files.
-* text=auto eol=lf
+# Detect binary files automatically; normalize known project text formats below.
+*                   text=auto
+
+# Windows batch scripts require CRLF in the working tree.
+*.bat               text eol=crlf
+*.cmd               text eol=crlf
+
+# Shell scripts and .NET source/project files use LF on every platform.
+*.sh                text eol=lf
+*.command           text eol=lf
+*.cs                text eol=lf
+*.csx               text eol=lf
+*.csproj            text eol=lf
+*.sln               text eol=lf
+*.fs                text eol=lf
+*.fsi               text eol=lf
+*.fsx               text eol=lf
+*.fsproj            text eol=lf
+*.props             text eol=lf
+*.targets           text eol=lf
+
+# Documentation, configuration, and dependency lock files.
+*.md                text eol=lf
+*.json              text eol=lf
+*.xml               text eol=lf
+*.yml               text eol=lf
+*.yaml              text eol=lf
+.editorconfig       text eol=lf
+.gitattributes      text eol=lf
+.gitignore          text eol=lf
+LICENSE             text eol=lf
+
+# Godot text resources and resource identities.
+*.gd                text eol=lf
+*.godot             text eol=lf
+*.tscn              text eol=lf
+*.tres              text eol=lf
+*.uid               text eol=lf
