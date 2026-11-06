@@ -38,6 +38,18 @@ dotnet fsi build.fsx --target Format.Check
 
 The standard suite also creates a fresh consumer project to check first-build generation, incremental output, additions/removals, and protection against manual edits.
 
+Focused regression tests are split by contract:
+
+| Test file | Contract |
+| --- | --- |
+| `ExportValidationTests.fs` | Supported Export types generate compilable C# with valid defaults; invalid providers, accessors, and override signatures produce diagnostics |
+| `OutputRecoveryTests.fs` | Mixed transaction recovery, invalid metadata, ownership, case-only renames, and lock contention preserve existing files |
+| `MetadataResolutionTests.fs` | Conflicting dependency versions, duplicate references, native DLLs, and an isolated NuGet cache |
+| `LifetimeGenerationTests.fs` | Generated notification and disposal behavior, including exceptions and repeated final notifications |
+| `BuildTargetTests.fs` / `BuildTaskTests.fs` | Target preconditions, design-time behavior, helper property isolation, subprocess diagnostics, and timeout cleanup |
+
+The timeout test uses the actual 120-second task deadline and verifies that the generator's child process also exits. It intentionally adds about two minutes to a full run. Lifetime exception tests execute generated C# with a managed Node double; real engine notification delivery is covered separately by the Godot tests.
+
 ## Run Godot engine tests
 
 Set `GODOT_BIN` to the absolute path of the Godot 4.6.2 .NET executable. On Windows, use the console executable:
@@ -50,6 +62,8 @@ dotnet test GodotWithFSharp.sln --filter TestCategory=Godot
 With `GODOT_BIN` unset, the engine test is skipped. An invalid path or incompatible engine version fails the test. Run `dotnet test GodotWithFSharp.sln` with the variable set to include engine coverage.
 
 Engine checks cover headless editor import, simple and Vector2 defaults, scene overrides, example movement/reset, tree reentry, RequestReady, final disposal, and implementation lookup. They require successful exit codes and success markers, and reject engine errors or timeouts.
+
+`RuntimeHelperChecks.fs` and the handwritten `RuntimeHelperNode.cs` script also exercise typed scene instantiation and loading, null implementations, getter exceptions, invalid parents, and freeing a newly instantiated root after validation fails.
 
 The F# test harness invokes `res://RuntimeIntegration.gd` with `--script` in the integration project and requires the `RUNTIME_INTEGRATION_OK` marker. This runner covers the runtime contracts above, while `GodotWithFSharp.Test/Godot/ExportDefaults.gd` checks the example's editor defaults and serialized scene values.
 

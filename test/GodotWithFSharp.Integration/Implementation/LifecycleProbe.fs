@@ -167,6 +167,8 @@ type HelperProbeImpl(node: Node) =
     with :? InvalidOperationException ->
       ()
 
+    valid <- RuntimeHelperChecks.run () && valid
+
     plain.Free()
 
     valid <-

@@ -5,7 +5,7 @@ open System.Diagnostics
 open System.Text
 
 module internal Processes =
-  let run (timeout: int) workingDirectory executable (arguments: string seq) =
+  let runWithEnvironment (timeout: int) workingDirectory executable (arguments: string seq) environment =
     let start = ProcessStartInfo executable
     start.WorkingDirectory <- workingDirectory
     start.UseShellExecute <- false
@@ -18,6 +18,9 @@ module internal Processes =
     for argument in arguments do
       start.ArgumentList.Add argument
 
+    for name, value in environment do
+      start.Environment[name] <- value
+
     use processHandle = Process.Start start
     let output = processHandle.StandardOutput.ReadToEndAsync()
     let errors = processHandle.StandardError.ReadToEndAsync()
@@ -28,3 +31,6 @@ module internal Processes =
       failwith $"Process timed out: {executable}\n{output.Result}\n{errors.Result}"
 
     processHandle.ExitCode, output.Result + errors.Result
+
+  let run timeout workingDirectory executable arguments =
+    runWithEnvironment timeout workingDirectory executable arguments []

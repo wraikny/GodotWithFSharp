@@ -11,7 +11,11 @@ let private repository =
 
 let private xml value = SecurityElement.Escape value
 
-[<TestCase("Project"); TestCase("Solution"); TestCase("ReferenceProperties"); TestCase("Unresolved")>]
+[<TestCase("Project");
+  TestCase("Solution");
+  TestCase("ReferenceProperties");
+  TestCase("Unresolved");
+  TestCase("CustomOutput")>]
 let ``ordinary Godot builds use resolved configurations and update generated sources`` mode =
   let root =
     Path.Combine(
@@ -50,9 +54,15 @@ let ``ordinary Godot builds use resolved configurations and update generated sou
       | "Unresolved" -> " ReferenceOutputAssembly=\"false\""
       | _ -> ""
 
+    let generatedRelative =
+      if mode = "CustomOutput" then
+        "custom generated/scripts"
+      else
+        "scripts/generated"
+
     File.WriteAllText(
       Path.Combine(app, "BuildProbe.csproj"),
-      $"""<Project Sdk="Godot.NET.Sdk/4.6.2"><PropertyGroup><TargetFramework>net8.0</TargetFramework><GodotWithFSharpNamespace>BuildProbe.Generated</GodotWithFSharpNamespace></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"{referenceProperties}/></ItemGroup><Import Project="{targets}"/></Project>"""
+      $"""<Project Sdk="Godot.NET.Sdk/4.6.2"><PropertyGroup><TargetFramework>net8.0</TargetFramework><GodotWithFSharpNamespace>BuildProbe.Generated</GodotWithFSharpNamespace><GodotWithFSharpOutput>{generatedRelative}</GodotWithFSharpOutput></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"{referenceProperties}/></ItemGroup><Import Project="{targets}"/></Project>"""
     )
 
     let solution = Path.Combine(root, "Consumer.sln")
@@ -156,7 +166,7 @@ type {name}Impl(node: Node) =
         output
 
       build [] |> ignore
-      let generated = Path.Combine(app, "scripts/generated")
+      let generated = Path.Combine(app, generatedRelative)
       let fresh = Path.Combine(generated, "FreshNode.cs")
       let stale = Path.Combine(generated, "StaleNode.cs")
       Assert.That(File.Exists fresh, Is.True)

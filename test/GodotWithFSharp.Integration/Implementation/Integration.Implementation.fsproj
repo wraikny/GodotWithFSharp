@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
   <PropertyGroup><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <Compile Include="RuntimeHelperChecks.fs" />
     <Compile Include="LifecycleProbe.fs" />
     <ProjectReference Include="../../../src/libs/GodotWithFSharp/GodotWithFSharp.fsproj" />
   </ItemGroup>
