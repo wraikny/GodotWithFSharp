@@ -21,11 +21,13 @@ module Metadata =
     |> Option.map (fun value -> value.EnumerateObject() |> Seq.toArray)
     |> Option.defaultValue [||]
 
+  /// Honors the consumer's NuGet cache override when dependencies are not beside the input DLL.
   let private packageDirectory () =
     match Environment.GetEnvironmentVariable "NUGET_PACKAGES" with
     | value when not (String.IsNullOrWhiteSpace value) -> value
     | _ -> Path.Combine(Environment.GetFolderPath Environment.SpecialFolder.UserProfile, ".nuget", "packages")
 
+  /// Collects existing managed compile/runtime assets listed for one dependency package.
   let private assetPaths packages packagePath (library: JsonProperty) =
     [| "runtime"; "compile" |]
     |> Array.collect (fun kind -> properties kind library.Value)
@@ -37,12 +39,14 @@ module Metadata =
       && File.Exists path
     )
 
+  /// Joins a target's dependency entry to its package-relative cache path from the libraries section.
   let private packagePaths packages libraries (library: JsonProperty) =
     tryProperty library.Name libraries
     |> Option.bind (tryProperty "path")
     |> Option.map (fun path -> assetPaths packages (path.GetString()) library)
     |> Option.defaultValue [||]
 
+  /// Reads restored package assets from the input's deps file so inspection does not require copying DLLs.
   let private dependencyPaths (assemblyPath: string) =
     let deps = Path.ChangeExtension(assemblyPath, ".deps.json")
 
@@ -65,6 +69,7 @@ module Metadata =
         |> Array.distinct
 
   /// Resolve inputs and explicit references first, then their restored dependencies and framework files.
+  /// Conflicting assembly identities fail explicitly; input code is never loaded for execution.
   let readWithWarnings (assemblyPaths: string seq) (referencePaths: string seq) : AnalysisResult =
     let inputs =
       assemblyPaths

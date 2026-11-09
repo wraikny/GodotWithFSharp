@@ -1,3 +1,5 @@
+// Verify local packaging and installation, then exercise the installed tool with a fresh cache.
+// Nothing is published externally; the temporary feed, installation, and generated files are removed.
 open System
 open System.Diagnostics
 open System.IO
@@ -18,6 +20,7 @@ let temporary =
     + Guid.NewGuid().ToString "N"
   )
 
+/// Runs package/tool commands with bounded execution and environment overrides so verification is isolated from global installs.
 let run executable arguments environment =
   let start = ProcessStartInfo executable
   start.WorkingDirectory <- repository
@@ -76,6 +79,7 @@ try
     []
   |> printfn "%s"
 
+  // Reject accidental bundling of runtime contracts into the standalone generator tool package.
   let checkPackage () =
     use package =
       ZipFile.OpenRead(

@@ -4,7 +4,10 @@ open System
 open System.Diagnostics
 open System.Text
 
+/// Runs isolated CLI/build/engine processes with captured UTF-8 output and bounded lifetimes.
 module internal Processes =
+  /// Starts a hidden subprocess with explicit environment overrides and drains both streams asynchronously.
+  /// Kills its process tree on timeout so failed integration tests cannot leave background tools running.
   let runWithEnvironment (timeout: int) workingDirectory executable (arguments: string seq) environment =
     let start = ProcessStartInfo executable
     start.WorkingDirectory <- workingDirectory

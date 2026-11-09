@@ -1,3 +1,4 @@
+/// CLI adapter for metadata inspection, batch generation, ownership-aware output, and dry-run reporting.
 module GodotWithFSharp.CodeGenerator.Program
 
 open System
@@ -16,6 +17,8 @@ Use one dedicated output directory per owner. Options:
   --allow-empty            Explicitly allow removing all owned generated files.
   --allow-input-change     Explicitly accept a changed input assembly set."""
 
+/// Parses caller-relative paths and explicit migration permissions, then executes one generation batch.
+/// Reports warnings on stderr and returns a process exit code without exposing exceptions to CLI callers.
 let run (args: string[]) =
   if
     args = [| "--help" |]
@@ -30,6 +33,7 @@ let run (args: string[]) =
       let mutable owner = None
       let mutable dryRun = false
 
+      // Require unique namespace/output options and explicit migration permissions before starting writes.
       let rec parse assemblies ns output =
         function
         | "--owner" :: value :: rest ->
@@ -111,5 +115,6 @@ let run (args: string[]) =
 
       1
 
+/// Forwards process arguments to the testable CLI entry point.
 [<EntryPoint>]
 let main args = run args

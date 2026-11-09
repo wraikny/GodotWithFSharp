@@ -7,6 +7,8 @@ open Microsoft.CodeAnalysis.CSharp
 open Microsoft.CodeAnalysis.CSharp.Syntax
 open GodotWithFSharp.CodeGenerator.CSharpSyntax
 
+/// Turns validated portable definitions into thin C# Godot scripts using Roslyn syntax trees.
+/// Reflection validation and filesystem ownership remain in Analysis/Metadata and Output respectively.
 module Generator =
   let private header = Output.marker
 
@@ -14,6 +16,8 @@ module Generator =
   let formatTypeName typ =
     (typeName typ).NormalizeWhitespace().ToFullString()
 
+  /// Builds one node's implementation instance, synchronized Export properties, and callback forwarding.
+  /// Owned disposable implementations also receive guarded final-deletion cleanup in a finally block.
   let private generateType ns (node: NodeDefinition) =
     let name = identifier node.Name
     let implType = referenceName node.Implementation
@@ -289,6 +293,7 @@ module Generator =
     | [| node |] -> generateType ns node
     | _ -> invalidArg "typ" $"{typ.FullName}: GenerateGodotNode is required."
 
+  /// Renders already validated definitions in filename order without retaining or reopening input assemblies.
   let generateDefinitions generatedNamespace (nodes: NodeDefinition array) =
     let ns = namespaceName generatedNamespace
 
@@ -299,6 +304,7 @@ module Generator =
     )
     |> Array.sortBy _.Name
 
+  /// Validates a complete reflected batch before rendering any script; performs no filesystem writes.
   let generateTypes generatedNamespace (types: seq<Type>) =
     namespaceName generatedNamespace
     |> ignore
@@ -306,12 +312,14 @@ module Generator =
     Analysis.analyzeTypes types
     |> generateDefinitions generatedNamespace
 
+  /// Generates scripts for annotated exported types in assemblies already loaded by the caller.
   let generate generatedNamespace (assemblies: seq<Assembly>) =
     assemblies
     |> Seq.collect _.ExportedTypes
     |> generateTypes generatedNamespace
 
   /// Writes through the manifest-backed transaction manager.
+  /// Writes with conservative default ownership permissions; use Output directly for explicit migrations.
   let writeFiles outputDirectory files =
     Output.write Output.defaults outputDirectory files
     |> ignore

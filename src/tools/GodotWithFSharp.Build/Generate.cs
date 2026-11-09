@@ -7,18 +7,28 @@ using Microsoft.Build.Framework;
 
 namespace GodotWithFSharp.Build
 {
+    /// <summary>Runs the generator CLI outside the MSBuild process and translates its diagnostics into build events.</summary>
     public sealed class Generate : ITask
     {
         public IBuildEngine BuildEngine { get; set; } = null!;
         public ITaskHost HostObject { get; set; } = null!;
+        /// <summary>Gets or sets the generator DLL executed by the selected dotnet host.</summary>
         [Required] public string ToolAssembly { get; set; } = "";
+        /// <summary>Gets or sets resolved implementation references; their FullPath metadata becomes CLI input.</summary>
         [Required] public ITaskItem[] Assemblies { get; set; } = Array.Empty<ITaskItem>();
+        /// <summary>Gets or sets the namespace of the generated Godot nodes.</summary>
         [Required] public string Namespace { get; set; } = "";
+        /// <summary>Gets or sets the dedicated directory managed by this generation owner.</summary>
         [Required] public string OutputDirectory { get; set; } = "";
+        /// <summary>Gets or sets the stable identity checked against the output manifest.</summary>
         [Required] public string Owner { get; set; } = "";
+        /// <summary>Gets or sets the host executable, defaulting to dotnet from PATH when empty.</summary>
         public string DotNetHost { get; set; } = "";
+        /// <summary>Gets or sets permission to remove all owned sources when the input generates no nodes.</summary>
         public bool AllowEmpty { get; set; }
+        /// <summary>Gets or sets permission to replace the manifest's recorded input assembly set.</summary>
         public bool AllowInputChange { get; set; }
+        /// <summary>Gets or sets permission to adopt legacy marked sources without an ownership manifest.</summary>
         public bool AdoptExisting { get; set; }
 
         private void Error(string code, string message) =>
@@ -27,6 +37,7 @@ namespace GodotWithFSharp.Build
         private void Message(string message) =>
             BuildEngine.LogMessageEvent(new BuildMessageEventArgs(message, null, "GodotWithFSharp", MessageImportance.High));
 
+        /// <summary>Promotes GFS warning lines to native MSBuild warnings and returns all remaining stderr text.</summary>
         private string LogWarnings(string text)
         {
             var remaining = new StringBuilder();

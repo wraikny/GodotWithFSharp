@@ -8,6 +8,7 @@ open Microsoft.CodeAnalysis.CSharp.Syntax
 
 /// Helpers for composing Roslyn nodes. No C# source fragments are parsed here.
 module internal CSharpSyntax =
+  /// Rejects unsupported identifiers and escapes C# keywords so CLR member names remain usable.
   let identifier (name: string) =
     if
       String.IsNullOrWhiteSpace name
@@ -28,6 +29,7 @@ module internal CSharpSyntax =
   let identifierName name =
     SyntaxFactory.IdentifierName(identifier name)
 
+  /// Validates each namespace component before building a qualified Roslyn name.
   let namespaceName (name: string) : NameSyntax =
     if String.IsNullOrWhiteSpace name then
       invalidArg "namespace" "A namespace is required."
@@ -44,6 +46,7 @@ module internal CSharpSyntax =
       (fun (left: NameSyntax) right -> SyntaxFactory.QualifiedName(left, right) :> NameSyntax)
       (parts.[0] :> NameSyntax)
 
+  /// Anchors generated type references at global scope to prevent consumer namespace shadowing.
   let private globalName (parts: SimpleNameSyntax[]) : NameSyntax =
     let first =
       SyntaxFactory.AliasQualifiedName(SyntaxFactory.IdentifierName "global", parts.[0]) :> NameSyntax
@@ -101,6 +104,7 @@ module internal CSharpSyntax =
   let assignment (left: ExpressionSyntax) (right: ExpressionSyntax) =
     SyntaxFactory.AssignmentExpression(SyntaxKind.SimpleAssignmentExpression, left, right)
 
+  /// Builds literal syntax that survives rendering and reparsing, including negative zero and nonfinite floats.
   let constant (value: DefaultConstant) : ExpressionSyntax =
     let numeric token =
       let literal =
@@ -162,6 +166,7 @@ module internal CSharpSyntax =
     | DefaultConstant.Int16 value -> numeric (SyntaxFactory.Literal(int value))
     | DefaultConstant.UInt16 value -> numeric (SyntaxFactory.Literal(int value))
 
+  /// Casts literals to the exact Export type or emits a deferred static provider access/call.
   let defaultExpression (typ: TypeReference) value : ExpressionSyntax =
     match value with
     | Constant value -> SyntaxFactory.CastExpression(referenceName typ, constant value) :> ExpressionSyntax
@@ -174,6 +179,7 @@ module internal CSharpSyntax =
           .WithArgumentList(SyntaxFactory.ArgumentList())
         :> ExpressionSyntax
 
+  /// Produces deterministic four-space/LF C# text for stable ownership hashes and incremental writes.
   let render (syntax: CompilationUnitSyntax) =
     syntax.NormalizeWhitespace("    ", "\n").ToFullString()
     + "\n"

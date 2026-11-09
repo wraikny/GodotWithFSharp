@@ -1,3 +1,4 @@
+/// Checks that nonfatal generator diagnostics participate in native MSBuild warning reporting.
 module GodotWithFSharp.Test.BuildWarningTests
 
 open System
@@ -6,6 +7,8 @@ open System.Security
 open NUnit.Framework
 open GodotWithFSharp.Test
 
+/// Console text alone is insufficient: a warning-only MSBuild logger must receive GFS018 while the
+/// consumer still builds, so editors and CI can surface an Export hiding a Godot member.
 [<Test>]
 let ``Godot builds report hiding exports as native MSBuild warnings`` () =
   let repository = Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "../.."))

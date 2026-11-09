@@ -50,6 +50,24 @@ Focused regression tests are split by contract:
 
 The timeout test uses the actual 120-second task deadline and verifies that the generator's child process also exits. It intentionally adds about two minutes to a full run. Lifetime exception tests execute generated C# with a managed Node double; real engine notification delivery is covered separately by the Godot tests.
 
+## Reading and documenting tests
+
+Test module comments describe the contract under test. Comments above individual cases explain the failure being prevented, the reason for a fixture or test boundary, and what a successful assertion establishes. Parameterized cases share that explanation above their attributes; their case data supplies the individual variants.
+
+Choose the layer that can prove the behavior:
+
+- Analysis tests check diagnostics before rendering. A test that checks only for the absence of GFS011 establishes Variant type compatibility, not complete generation success.
+- Roslyn compilation tests bind generated C# against real contracts. Managed Node doubles isolate literal and disposal control-flow regressions without pretending to exercise the engine.
+- Fresh CLI processes reveal dependency-resolution and unintended-execution problems that assemblies already loaded by the test host could hide.
+- MSBuild consumers verify generation timing, resolved configurations, diagnostics, and inclusion of new sources in the first build.
+- Godot tests verify editor defaults, serialized scene values, native object validity, and callback delivery. Their F# helper types expose observations that remain readable after a node is freed.
+
+Document declared types, including internal tool types and test fixtures, with a short explanation of what they represent. Give modules a responsibility summary, and explain the purpose and behavior of nontrivial functions.
+
+F# type-extension declarations do not need doc comments; document their extension members instead. Interface implementation members do not need doc comments that repeat the interface contract. Add comments there only when implementation-specific caveats need explanation.
+
+For test fixtures, state the deliberately broken rule or the observation they expose. Small self-explanatory helpers and test cases may omit redundant comments. Keep comments in English and describe the current contract; do not turn them into implementation history or repeat each statement in prose.
+
 ## Run Godot engine tests
 
 Set `GODOT_BIN` to the absolute path of the Godot 4.6.2 .NET executable. On Windows, use the console executable:

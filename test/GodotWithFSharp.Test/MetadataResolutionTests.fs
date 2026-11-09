@@ -1,3 +1,4 @@
+/// Checks dependency selection independently of the generator process's already loaded assemblies.
 module GodotWithFSharp.Test.MetadataResolutionTests
 
 open System
@@ -6,6 +7,7 @@ open NUnit.Framework
 open Microsoft.CodeAnalysis
 open GodotWithFSharp.CodeGenerator
 
+/// Emits the same simple assembly name with a selected version to make resolver conflicts deterministic.
 let private dependency directory version =
   Directory.CreateDirectory directory
   |> ignore
@@ -22,6 +24,7 @@ let private dependency directory version =
   File.WriteAllBytes(path, bytes)
   path
 
+/// Emits a valid annotated input whose constructor need not run during metadata inspection.
 let private implementation directory =
   let path = Path.Combine(directory, "Input.dll")
 
@@ -41,6 +44,8 @@ let private references =
     typeof<GodotWithFSharp.Impl>.Assembly.Location
     typeof<unit>.Assembly.Location ]
 
+/// Silently choosing the first same-name DLL makes generation depend on path order. Conflicting versions
+/// must produce GFS101 before any output directory is created.
 [<Test>]
 let ``conflicting reference versions fail with GFS101 before output`` () =
   TestSupport.withDirectory (fun directory ->
@@ -62,6 +67,8 @@ let ``conflicting reference versions fail with GFS101 before output`` () =
     Assert.That(Directory.Exists output, Is.False)
   )
 
+/// Repeated paths and copied identical identities are harmless, while unrelated native DLLs often appear
+/// beside Godot inputs. They must not prevent inspection or duplicate the generated node.
 [<Test>]
 let ``duplicate identical dependencies and unrelated native DLLs do not block metadata`` () =
   TestSupport.withDirectory (fun directory ->
@@ -74,6 +81,8 @@ let ``duplicate identical dependencies and unrelated native DLLs do not block me
     Assert.That(result |> Array.map _.Name, Is.EqualTo([| "MetadataNode" |] :> obj))
   )
 
+/// Submodule consumers may override NUGET_PACKAGES. Put a required base class only in an isolated cache
+/// and resolve it through deps.json in a fresh process, with no adjacent dependency to mask the lookup.
 [<Test>]
 let ``deps files resolve packages from an isolated NuGet cache`` () =
   TestSupport.withDirectory (fun directory ->

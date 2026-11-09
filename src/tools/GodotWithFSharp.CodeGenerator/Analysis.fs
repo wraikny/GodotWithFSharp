@@ -4,10 +4,13 @@ open System
 open System.Reflection
 open System.Collections.Generic
 
+/// Validates reflected implementation batches and produces portable node definitions plus warnings.
+/// All errors are collected before rendering, so invalid nodes cannot leave partially generated output.
 module Analysis =
   let private attributeName = "GodotWithFSharp.GenerateGodotNode"
   let private attributes (memberInfo: MemberInfo) = memberInfo.GetCustomAttributesData()
 
+  /// Finds attribute metadata by qualified name without constructing attributes or binding to runtime types.
   let internal attribute name memberInfo =
     attributes memberInfo
     |> Seq.tryFind (fun a -> a.AttributeType.FullName = name)
@@ -20,6 +23,7 @@ module Analysis =
         || method.IsFamily
         || method.IsFamilyOrAssembly)
 
+  /// Determines whether a generated subclass can hide a base member, for actionable Export warnings.
   let private accessibleMember (candidate: MemberInfo) =
     match candidate with
     | :? MethodBase as method -> accessibleMethod method
@@ -46,8 +50,7 @@ module Analysis =
     ||| BindingFlags.NonPublic
     ||| BindingFlags.FlattenHierarchy
 
-  // Reflection omits inherited private members even with NonPublic. Inspect them for
-  // misplaced attributes as well, without duplicating effective public/protected members.
+  /// Walks ancestors so diagnostics also see private annotated members omitted by normal reflection lookup.
   let private baseTypes (typ: Type) =
     typ.BaseType
     |> Seq.unfold (fun current ->
@@ -57,6 +60,7 @@ module Analysis =
         Some(current, current.BaseType)
     )
 
+  /// Combines effective properties with inherited private declarations, without duplicating public members.
   let private properties (typ: Type) =
     Array.append
       (typ.GetProperties memberFlags)
@@ -73,6 +77,7 @@ module Analysis =
        )
        |> Seq.toArray)
 
+  /// Includes inherited private methods so misplaced override attributes cannot silently disappear.
   let private methods (typ: Type) =
     Array.append
       (typ.GetMethods memberFlags)
@@ -86,6 +91,7 @@ module Analysis =
        |> Seq.filter _.IsPrivate
        |> Seq.toArray)
 
+  /// Recognizes the non-generic void/int callback required for automatic final-deletion cleanup.
   let private notificationSignature (method: MethodInfo) =
     let parameters = method.GetParameters()
 
@@ -95,6 +101,7 @@ module Analysis =
     && parameters.Length = 1
     && parameters.[0].ParameterType.FullName = "System.Int32"
 
+  /// Reserves disposal members and checks that the base notification callback can actually be overridden.
   let private validateAutomaticMembers name (baseType: Type) autoDispose (memberNames: HashSet<string>) report =
     if autoDispose then
       if memberNames.Contains "_Notification" then
@@ -124,11 +131,13 @@ module Analysis =
         if not overridable then
           report "GFS017" "" "Automatic disposal requires an overridable public _Notification(int) method."
 
+  /// Checks a CLR ancestry by qualified name, including types loaded into a metadata-only context.
   let rec internal inherits name (typ: Type) =
     not (isNull typ)
     && (typ.FullName = name
         || inherits name typ.BaseType)
 
+  /// CLR scalar names accepted directly by Godot Variant marshalling.
   let private scalars =
     set
       [ "System.Boolean"
@@ -145,6 +154,7 @@ module Analysis =
         "System.Char"
         "System.String" ]
 
+  /// Godot value types and non-generic container wrappers with direct Variant representations.
   let private values =
     set
       [ "Godot.Vector2"
@@ -172,6 +182,7 @@ module Analysis =
         "Godot.Collections.Array"
         "Godot.Collections.Dictionary" ]
 
+  /// CLR array element types mapped to packed Godot arrays; object-derived elements are checked separately.
   let private packedElements =
     set
       [ "System.Byte"
@@ -185,6 +196,8 @@ module Analysis =
         "Godot.Vector4"
         "Godot.Color" ]
 
+  /// Checks the Godot Variant shapes accepted for Exports, distinguishing packed arrays from collections.
+  /// This checks type compatibility only; accessor and default-value validation are separate steps.
   let rec internal variantCompatible (typ: Type) =
     if
       typ.IsEnum
@@ -209,6 +222,8 @@ module Analysis =
     else
       false
 
+  /// Checks constructibility, visibility, inheritance, and the implementation's typed node contract.
+  /// These are prerequisites for the generated C# constructor and base class to compile.
   let private validateImplementation (typ: Type) (baseType: Type) report =
     if
       isNull baseType
@@ -273,6 +288,8 @@ module Analysis =
       then
         report "GFS008" "" "The base node needs an accessible parameterless constructor."
 
+  /// Validates forwarded properties, explicit defaults, and generated field names, then copies Export metadata.
+  /// Hiding an accessible base member is a warning; invalid accessors or collisions reject the batch.
   let private analyzeExports (typ: Type) (baseType: Type) (memberNames: HashSet<string>) report warn checkName isValid =
     let exports = ResizeArray<ExportDefinition>()
 
@@ -347,6 +364,8 @@ module Analysis =
 
     exports.ToArray()
 
+  /// Matches implementation methods to exact overridable Godot signatures, including renamed callbacks.
+  /// Detects duplicate targets and generated-member collisions before producing forwarding definitions.
   let private analyzeOverrides (typ: Type) (baseType: Type) (memberNames: HashSet<string>) report checkName isValid =
     let overrides = ResizeArray<OverrideDefinition>()
     let signatures = HashSet<string>()
@@ -445,6 +464,8 @@ module Analysis =
 
     overrides.ToArray()
 
+  /// Ensures the generated concrete class implements every abstract base callback it inherits.
+  /// Automatic disposal can supply the non-generic notification callback without an explicit override.
   let private validateAbstractMembers (baseType: Type) autoDispose (overrides: OverrideDefinition array) report =
     if not (isNull baseType) then
       for required in

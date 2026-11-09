@@ -1,3 +1,4 @@
+/// Core generator regressions spanning reflection validation, Roslyn output, CLI compatibility, and ownership.
 module GodotWithFSharp.Test.GeneratorTests
 
 open System
@@ -12,9 +13,11 @@ open GodotWithFSharp
 open GodotWithFSharp.CodeGenerator
 open GodotWithFSharp.Test.Fixtures
 
+/// Uses the separately compiled fixture assembly as a stable representative generation batch.
 let private generate () =
   Generator.generate "Example.Generated" [ typeof<ExampleImpl>.Assembly ]
 
+/// Isolates output ownership tests and cleans their generated files even when assertions fail.
 let private withDirectory action =
   let path =
     Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Test", Guid.NewGuid().ToString "N")
@@ -26,6 +29,8 @@ let private withDirectory action =
   finally
     Directory.Delete(path, true)
 
+/// Only annotated exported types become scripts; their Exports and Godot callbacks are forwarded while
+/// ordinary implementation methods remain on Impl rather than becoming generated node callbacks.
 [<Test>]
 let ``discovers annotated types and forwards exports and virtual methods`` () =
   let files = generate ()
@@ -50,6 +55,8 @@ let ``discovers annotated types and forwards exports and virtual methods`` () =
   Assert.That(code, Does.Contain "return Impl.GetWarnings();")
   Assert.That(code, Does.Not.Contain "NotForwarded")
 
+/// A renamed callback must override the Godot name but invoke the implementation name; inspect the AST
+/// so coincidental text elsewhere in the generated source cannot satisfy the assertion.
 [<Test>]
 let ``named overrides declare Godot names and forward to implementation names`` () =
   let syntax = Generator.generateSyntax "Example.Generated" typeof<ExampleImpl>
@@ -86,6 +93,8 @@ let ``named overrides declare Godot names and forward to implementation names`` 
   Assert.That(target.Name.Identifier.ValueText, Is.EqualTo "Update")
   Assert.That(invocation.ArgumentList.Arguments.Count, Is.EqualTo 1)
 
+/// Escaped Export hints and keyword identifiers must survive a Roslyn render/parse round trip without
+/// changing literal contents or turning escaped names into invalid C#.
 [<Test>]
 let ``builds Roslyn syntax and preserves literal values when rendered`` () =
   let syntax = Generator.generateSyntax "Example.Generated" typeof<ExampleImpl>
@@ -135,6 +144,8 @@ let ``builds Roslyn syntax and preserves literal values when rendered`` () =
   Assert.That(keywordClass.Identifier.Text, Is.EqualTo "@class")
   Assert.That(keywordClass.Identifier.ValueText, Is.EqualTo "class")
 
+/// Nested generic arguments belong to different CLR name components, and jagged/rectangular array ranks
+/// must remain in the right order when converted to C# type syntax.
 [<Test>]
 let ``formats nested generics and array ranks`` () =
   let typ = typeof<Collections.Generic.Dictionary<string, int[,]>.KeyCollection>
@@ -149,6 +160,7 @@ let ``formats nested generics and array ranks`` () =
   let mixedArray = typeof<int>.MakeArrayType(2).MakeArrayType()
   Assert.That(Generator.formatTypeName mixedArray, Is.EqualTo "global::System.Int32[][, ]")
 
+/// Invalid namespace text and duplicate script names must be rejected before returning a rendered batch.
 [<Test>]
 let ``rejects invalid namespaces and duplicate output names`` () =
   Assert.Throws<ArgumentException>(fun () ->
@@ -163,6 +175,8 @@ let ``rejects invalid namespaces and duplicate output names`` () =
   )
   |> ignore
 
+/// Each fixture breaks one constructibility or forwarding rule; fail with a useful explanation instead
+/// of deferring the error to the consumer's C# build.
 [<Test>]
 let ``rejects invalid implementation contracts before writing files`` () =
   let assembly = typeof<InvalidFixtures.MissingContract>.Assembly
@@ -192,6 +206,8 @@ let ``rejects invalid implementation contracts before writing files`` () =
 
     Assert.That(error.Message, Does.Contain expected)
 
+/// Repeated generation must preserve unchanged timestamps and handwritten neighbors while deleting only
+/// obsolete files recorded as owned by the previous manifest.
 [<Test>]
 let ``writes incrementally and only removes owned stale files`` () =
   withDirectory (fun dir ->
@@ -209,6 +225,7 @@ let ``writes incrementally and only removes owned stale files`` () =
     Assert.That(File.ReadAllText manual, Is.EqualTo "// Handwritten")
   )
 
+/// A filename collision with handwritten source must reject the whole operation before any output changes.
 [<Test>]
 let ``refuses overwriting handwritten files before changing any output`` () =
   withDirectory (fun dir ->
@@ -220,6 +237,7 @@ let ``refuses overwriting handwritten files before changing any output`` () =
     Assert.That(Directory.GetFiles(dir).Length, Is.EqualTo 1)
   )
 
+/// Caller-supplied generated filenames must not escape the dedicated output directory.
 [<Test>]
 let ``rejects unsafe output paths`` () =
   withDirectory (fun dir ->
@@ -231,6 +249,7 @@ let ``rejects unsafe output paths`` () =
     Assert.That(Directory.GetFiles dir, Is.Empty)
   )
 
+/// Keep the callable CLI entry point compatible with help/error handling and external-assembly generation.
 [<Test>]
 let ``CLI validates arguments and generates from an external assembly`` () =
   Assert.That(Program.run [| "--help" |], Is.Zero)
@@ -270,6 +289,8 @@ let ``CLI validates arguments and generates from an external assembly`` () =
     )
   )
 
+/// Parsing C# is weaker than binding it. Build generated files against the actual Godot/F# assemblies
+/// to detect invalid inheritance, contract implementation, or forwarding signatures.
 [<Test>]
 let ``generated CSharp compiles against the real runtime contracts`` () =
   withDirectory (fun dir ->
@@ -311,6 +332,8 @@ let ``generated CSharp compiles against the real runtime contracts`` () =
     Assert.That(proc.ExitCode, Is.Zero, stdout.Result + stderr.Result)
   )
 
+/// Batch validation should report independent member collisions and unsupported Exports together,
+/// rather than failing after rendering the first problematic node.
 [<Test>]
 let ``reports all node collisions before rendering a batch`` () =
   let error =
@@ -336,6 +359,8 @@ let ``reports all node collisions before rendering a batch`` () =
     Is.True
   )
 
+/// Hiding Godot members can surprise editor users even when C# permits it. Emit nonfatal GFS018 warnings
+/// for accessible base members, exclude private ones, and keep borrowed disposal from adding a callback.
 [<Test>]
 let ``exports hiding accessible base members warn without preventing generation`` () =
   let analysis =
@@ -376,6 +401,8 @@ let ``exports hiding accessible base members warn without preventing generation`
   let ordinary = Analysis.analyzeTypesWithWarnings [ typeof<ExampleImpl> ]
   Assert.That(ordinary.Warnings, Is.Empty)
 
+/// Disposal adds members beyond the explicit override list. Reserve their names during analysis so
+/// invalid batches cannot leave output files behind; borrowed implementations do not need that callback.
 [<Test>]
 let ``automatic disposal members are validated before any output is written`` () =
   withDirectory (fun directory ->
@@ -403,6 +430,8 @@ let ``automatic disposal members are validated before any output is written`` ()
 
   Assert.That(borrowed.[0].Content, Does.Not.Contain "public override void _Notification")
 
+/// Reflection omits inherited private declarations from ordinary lookups. Diagnose their misplaced
+/// Export/override attributes instead of silently ignoring the requested generation.
 [<Test>]
 let ``nonpublic attributes including inherited private members are diagnosed`` () =
   let error =
@@ -426,6 +455,8 @@ let ``nonpublic attributes including inherited private members are diagnosed`` (
       $"Expected {code} for {target}: {error.Message}"
     )
 
+/// Automatic cleanup cannot override a sealed callback, but can supply an abstract non-generic callback.
+/// A generic abstract namesake remains unimplemented; compile the accepted case to confirm the distinction.
 [<Test>]
 let ``automatic notification checks sealed and abstract base callbacks`` () =
   let references =
@@ -525,6 +556,8 @@ namespace NotificationInputs {
     Is.Empty
   )
 
+/// Portable definitions must remain renderable after MetadataLoadContext has been disposed; they must
+/// not retain Type or attribute objects tied to that context.
 [<Test>]
 let ``metadata definitions remain usable after inspection context is disposed`` () =
   let definitions = Metadata.read [ typeof<ExampleImpl>.Assembly.Location ] []
@@ -537,6 +570,8 @@ let ``metadata definitions remain usable after inspection context is disposed`` 
   )
   |> ignore
 
+/// Implementation initializers cannot supply reliable editor defaults. Require a correctly typed explicit
+/// declaration and prove even a throwing provider is inspected without evaluation.
 [<Test>]
 let ``export defaults are explicit typed and never evaluated by generation`` () =
   for typ in [ typeof<InvalidFixtures.MissingDefault>; typeof<InvalidFixtures.WrongDefault> ] do
@@ -565,6 +600,8 @@ let ``export defaults are explicit typed and never evaluated by generation`` () 
 
   Assert.That(code, Does.Contain "Impl.Speed = _godotExport_Speed")
 
+/// A user notification callback and automatic disposal must share one generated override with finally
+/// cleanup. Tool mode is retained, while explicitly borrowed implementations receive no automatic cleanup.
 [<Test>]
 let ``lifetime generation owns disposal and composes notification callbacks`` () =
   let code =
@@ -602,6 +639,8 @@ let ``lifetime generation owns disposal and composes notification callbacks`` ()
 
   Assert.That(borrowed, Does.Not.Contain "NotificationPredelete")
 
+/// An empty result may indicate a broken input, so deleting all scripts needs opt-in. Godot owns script
+/// UID companions, which must survive even deliberate removal of every owned C# source.
 [<Test>]
 let ``output requires explicit empty generation and preserves Godot uid files`` () =
   withDirectory (fun directory ->
@@ -626,6 +665,7 @@ let ``output requires explicit empty generation and preserves Godot uid files`` 
     Assert.That(File.ReadAllText uid, Is.EqualTo "uid://example")
   )
 
+/// An owner mismatch or manual edit must stop generation instead of overwriting files based only on a marker.
 [<Test>]
 let ``output rejects another owner or edited generated source`` () =
   withDirectory (fun directory ->
@@ -647,6 +687,7 @@ let ``output rejects another owner or edited generated source`` () =
     Assert.That(File.ReadAllText path, Does.EndWith "// manual change")
   )
 
+/// Preview must create no output directory, while pre-manifest generated sources require explicit adoption.
 [<Test>]
 let ``output dry run is read only and legacy adoption is explicit`` () =
   withDirectory (fun directory ->
@@ -670,6 +711,8 @@ let ``output dry run is read only and legacy adoption is explicit`` () =
     Assert.That(File.Exists(Path.Combine(directory, Output.manifestName)), Is.True)
   )
 
+/// Simulate a partially replaced owned source and persisted journal; the next write must restore the
+/// recorded before-image before planning another batch, then remove the completed journal.
 [<Test>]
 let ``output recovers an interrupted transaction before generating`` () =
   withDirectory (fun directory ->
@@ -701,6 +744,8 @@ let ``output recovers an interrupted transaction before generating`` () =
     Assert.That(File.Exists journalPath, Is.False)
   )
 
+/// Changing the implementation assembly set can otherwise delete another input's nodes accidentally.
+/// Keep the recorded identity stable until the caller explicitly accepts the transition.
 [<Test>]
 let ``input set changes require explicit acknowledgement`` () =
   withDirectory (fun directory ->
@@ -729,6 +774,8 @@ let ``input set changes require explicit acknowledgement`` () =
     Assert.That(File.ReadAllText(Path.Combine(directory, Output.manifestName)), Does.Contain "Different.dll")
   )
 
+/// A journal must not overwrite an edit made after interruption. Refuse recovery and retain both the
+/// manual text and journal so the conflict remains reviewable.
 [<Test>]
 let ``recovery preserves changes made after an interrupted transaction`` () =
   withDirectory (fun directory ->

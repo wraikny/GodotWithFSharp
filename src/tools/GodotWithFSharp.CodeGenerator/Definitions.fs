@@ -2,19 +2,26 @@ namespace GodotWithFSharp.CodeGenerator
 
 open System
 
+/// One rendered C# script, named relative to its dedicated output directory.
 type GeneratedFile = { Name: string; Content: string }
 
 /// Portable type information; definitions never retain loaded assemblies or reflection objects.
 type TypeReference =
+  /// The return type of a method that produces no value.
   | Void
+  /// Qualified namespace/type components, including arguments of each nested generic type.
   | Named of TypeNamePart array
+  /// A CLR array; the rank distinguishes vectors from rectangular arrays.
   | Array of TypeReference * rank: int
 
+/// One namespace or type component and the generic arguments belonging to that component.
 and TypeNamePart =
   { Name: string
     Arguments: TypeReference array }
 
+/// Converts CLR names into a portable model that can outlive metadata inspection.
 module TypeReference =
+  /// Builds a qualified name with generic arguments on its final component.
   let named (name: string) arguments =
     let parts =
       name.Split '.'
@@ -26,6 +33,8 @@ module TypeReference =
 
     Named parts
 
+  /// Copies a closed CLR type, preserving array ranks and generic arguments of nested types.
+  /// Rejects types that cannot be represented by the generated C# signatures.
   let rec ofType (typ: Type) =
     if typ.FullName = "System.Void" then
       Void
@@ -92,13 +101,17 @@ type DefaultConstant =
 /// The static member to access when Godot constructs a node or evaluates defaults.
 [<RequireQualifiedAccess>]
 type DefaultProviderMember =
+  /// Read a static property when the generated field initializer runs.
   | Property of name: string
+  /// Invoke a parameterless static method when the generated field initializer runs.
   | Method of name: string
 
+/// An Export initializer described without evaluating implementation code in the generator.
 type DefaultExpression =
   | Constant of DefaultConstant
   | StaticProvider of declaringType: TypeReference * providerMember: DefaultProviderMember
 
+/// A validated property forwarded to Impl, with Godot editor hints and an explicit default.
 type ExportDefinition =
   { Name: string
     Type: TypeReference
@@ -106,22 +119,33 @@ type ExportDefinition =
     HintString: string
     Default: DefaultExpression }
 
+/// A Godot callback signature and the implementation method that receives its arguments.
 type OverrideDefinition =
-  { Name: string
+  {
+    Name: string
+    /// The forwarded implementation method, which may have a different name from the Godot callback.
     ImplementationName: string
     ReturnType: TypeReference
-    Parameters: TypeReference array }
+    Parameters: TypeReference array
+  }
 
+/// The validated input for one generated node; contains no live reflection objects.
 type NodeDefinition =
-  { Name: string
+  {
+    Name: string
     Implementation: TypeReference
     BaseType: TypeReference
     Exports: ExportDefinition array
     Overrides: OverrideDefinition array
+    /// Whether Godot should run the generated script inside the editor as well as at runtime.
     Tool: bool
+    /// The annotation's ownership permission; only disposable implementations can receive cleanup.
     DisposeImplementation: bool
-    ImplementsDisposable: bool }
+    /// Metadata reports IDisposable; automatic cleanup requires this and DisposeImplementation together.
+    ImplementsDisposable: bool
+  }
 
+/// A stable GFS code, affected type/member, and explanation for a validation error or warning.
 type GenerationDiagnostic =
   { Code: string
     Target: string
@@ -133,6 +157,7 @@ type AnalysisResult =
   { Nodes: NodeDefinition array
     Warnings: GenerationDiagnostic array }
 
+/// Aggregates validation failures so callers can report an entire invalid batch at once.
 type GenerationException(diagnostics: GenerationDiagnostic array) =
   inherit
     ArgumentException(
@@ -141,4 +166,5 @@ type GenerationException(diagnostics: GenerationDiagnostic array) =
       |> String.concat "\n"
     )
 
+  /// Gets the structured diagnostics corresponding to the combined exception message.
   member _.Diagnostics = diagnostics

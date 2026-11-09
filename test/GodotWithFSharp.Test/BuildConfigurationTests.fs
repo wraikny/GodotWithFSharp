@@ -1,3 +1,4 @@
+/// Checks how a submodule shares consumer configuration without inheriting unrelated parent build policy.
 module GodotWithFSharp.Test.BuildConfigurationTests
 
 open System
@@ -9,6 +10,7 @@ open GodotWithFSharp.Test
 let private repository =
   Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "../.."))
 
+/// Creates a miniature nested checkout to exercise actual MSBuild file-discovery and import rules.
 let private withConsumer action =
   let root =
     Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Configuration", Guid.NewGuid().ToString "N")
@@ -41,6 +43,7 @@ let private withConsumer action =
   finally
     Directory.Delete(root, true)
 
+/// Reads evaluated properties and package references as JSON without restoring or compiling the probe.
 let private evaluate root project extra =
   let code, output =
     Processes.run
@@ -57,6 +60,8 @@ let private evaluate root project extra =
   Assert.That(code, Is.Zero, output)
   JsonDocument.Parse output
 
+/// A parent game may have different framework and package policy. Only the named shared props file,
+/// explicit overrides, or the legacy opt-in may influence the submodule's internal build.
 [<Test>]
 let ``submodules share explicit configuration without importing parent build policy`` () =
   withConsumer (fun root project ->
@@ -147,6 +152,7 @@ let ``submodules share explicit configuration without importing parent build pol
     )
   )
 
+/// Reject mismatched engine bindings early, rather than failing later in generated C# compilation.
 [<Test>]
 let ``Godot SDK version mismatches fail before compilation`` () =
   let project = Path.Combine(repository, "example", "apps", "Godot", "Example.csproj")

@@ -3,6 +3,7 @@ namespace Example.Implementation
 open Godot
 open GodotWithFSharp
 
+/// Example Node2D behavior demonstrating an editable Export and a renamed Godot process callback.
 [<GenerateGodotNode("Bouncer", typeof<Node2D>)>]
 type BouncerImpl(node: Node2D) =
   let mutable direction = Vector2(1.0f, 0.65f).Normalized()
@@ -13,10 +14,12 @@ type BouncerImpl(node: Node2D) =
   [<GodotExportDefault(180.0f)>]
   member val Speed = 180.0f with get, set
 
+  /// Restores both position and direction so a reset signal produces deterministic motion.
   member _.Reset() =
     node.Position <- Vector2(160.0f, 180.0f)
     direction <- Vector2(1.0f, 0.65f).Normalized()
 
+  /// Moves by the current exported speed and reflects/clamps motion within the example play area.
   [<GenerateGodotOverride("_Process")>]
   member this.Update(delta: double) =
     let size = node.GetViewportRect().Size

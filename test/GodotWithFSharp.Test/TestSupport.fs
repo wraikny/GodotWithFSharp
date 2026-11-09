@@ -1,3 +1,4 @@
+/// Shared temporary-workspace and Roslyn compilation helpers for focused behavioral regressions.
 module internal GodotWithFSharp.Test.TestSupport
 
 open System
@@ -6,6 +7,7 @@ open Microsoft.CodeAnalysis
 open Microsoft.CodeAnalysis.CSharp
 open NUnit.Framework
 
+/// Runs a test in a unique workspace and removes its files even when an assertion fails.
 let withDirectory action =
   let directory =
     Path.Combine(Path.GetTempPath(), "GodotWithFSharp.Tests", Guid.NewGuid().ToString "N")
@@ -18,11 +20,13 @@ let withDirectory action =
   finally
     Directory.Delete(directory, true)
 
+/// Uses the running test host's framework references to compile managed fixtures without a restore.
 let platformReferences () =
   (AppContext.GetData "TRUSTED_PLATFORM_ASSEMBLIES" :?> string).Split Path.PathSeparator
   |> Array.distinct
   |> Array.map (fun path -> MetadataReference.CreateFromFile path :> MetadataReference)
 
+/// Adds the real Godot/F# contracts for tests that must bind against consumer-facing APIs.
 let runtimeReferences () =
   Array.append
     (platformReferences ())
@@ -31,6 +35,7 @@ let runtimeReferences () =
         typeof<unit>.Assembly.Location |]
      |> Array.map (fun path -> MetadataReference.CreateFromFile path :> MetadataReference))
 
+/// Emits a fixture image, failing immediately with compiler diagnostics if the test input is invalid.
 let compile name kind references (sources: string seq) =
   let compilation =
     CSharpCompilation.Create(
@@ -46,6 +51,7 @@ let compile name kind references (sources: string seq) =
   Assert.That(result.Success, Is.True, String.Join("\n", result.Diagnostics))
   stream.ToArray()
 
+/// Gives each emitted library a unique identity so repeated Assembly.Load calls cannot reuse another fixture.
 let library references sources =
   compile
     ("TestInput"

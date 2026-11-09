@@ -1,3 +1,4 @@
+/// Exercises first and subsequent generation through real consumer Godot/MSBuild projects.
 module GodotWithFSharp.Test.BuildIntegrationTests
 
 open System
@@ -11,6 +12,10 @@ let private repository =
 
 let private xml value = SecurityElement.Escape value
 
+/// Previously built outputs are not proof that generation works on a clean consumer. Exercise first-build
+/// compilation, unchanged timestamps, node additions/removals, and manual-edit protection for each layout.
+/// Solution and reference-property cases deliberately leave a wrong-configuration DLL available; CustomOutput
+/// also checks spaces in the generated-source path. Unresolved references must fail without creating output.
 [<TestCase("Project");
   TestCase("Solution");
   TestCase("ReferenceProperties");
@@ -152,6 +157,7 @@ type {name}Impl(node: Node) =
       Assert.That(output, Does.Contain "GFS206", output)
       Assert.That(Directory.Exists(Path.Combine(app, "scripts/generated")), Is.False)
     else
+      // Use the real consumer build and reject duplicate Compile items as well as ordinary compilation errors.
       let build extra =
         let code, output =
           Processes.run

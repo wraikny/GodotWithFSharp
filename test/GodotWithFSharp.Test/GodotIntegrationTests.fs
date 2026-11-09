@@ -1,3 +1,4 @@
+/// Runs the real Godot .NET editor and runtime to verify behavior that managed compilation cannot prove.
 module GodotWithFSharp.Test.GodotIntegrationTests
 
 open System
@@ -8,6 +9,9 @@ open GodotWithFSharp.Test
 let private repository =
   Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "../.."))
 
+/// Godot computes editor defaults and loads serialized scene overrides outside the generator. Build and
+/// import real projects, then require explicit success markers for defaults, example behavior, lifecycle,
+/// and runtime helpers; engine ERROR lines are failures even when the process returns zero.
 [<Test; Category("Godot")>]
 let ``Godot editor defaults scene values lifecycle and runtime helpers work together`` () =
   let engine = Environment.GetEnvironmentVariable "GODOT_BIN"
@@ -30,6 +34,7 @@ let ``Godot editor defaults scene values lifecycle and runtime helpers work toge
   Directory.CreateDirectory logs |> ignore
 
   try
+    // Each engine step needs both a clean log and its success marker; exit status alone can miss script errors.
     let run app name extra marker =
       let code, output =
         Processes.run
@@ -47,6 +52,7 @@ let ``Godot editor defaults scene values lifecycle and runtime helpers work toge
 
       TestContext.Progress.WriteLine output
 
+    // Build through the consumer SDK before importing resources so Godot loads the current generated scripts.
     let build path =
       let code, output =
         Processes.run 180000 repository "dotnet" [ "build"; path; "--nologo"; "--verbosity"; "minimal"; "-m:1" ]

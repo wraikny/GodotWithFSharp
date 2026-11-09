@@ -34,6 +34,7 @@ let generator =
 let buildTaskProject =
   IO.Path.Combine(root, "src/tools/GodotWithFSharp.Build/GodotWithFSharp.Build.csproj")
 
+/// Maps the optional FAKE argument to Debug/Release while rejecting misspelled configurations.
 let configuration () =
   match
     args
@@ -45,6 +46,7 @@ let configuration () =
   | Some "release" -> DotNet.BuildConfiguration.Release
   | Some value -> invalidArg "configuration" value
 
+/// Runs the real CLI and fails the target on nonzero exit, avoiding FAKE binary-log compatibility issues.
 let runDotnet command arguments =
   let result =
     DotNet.exec
@@ -70,6 +72,7 @@ Target.create
        @ Array.toList args)
   )
 
+/// Selects handwritten F# implementation, test, example, and build-script sources while excluding build artifacts.
 let sources () =
   !!(IO.Path.Combine(root, "src/**/*.fs"))
   ++ IO.Path.Combine(root, "test/**/*.fs")

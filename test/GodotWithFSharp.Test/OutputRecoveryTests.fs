@@ -1,3 +1,4 @@
+/// Protects ownership and interrupted-update recovery, asserting existing files survive rejected operations.
 module GodotWithFSharp.Test.OutputRecoveryTests
 
 open System
@@ -13,6 +14,7 @@ let private journalName = ".godotwithfsharp.transaction.json"
 let private hash content =
   Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content: string)))
 
+/// Creates minimal marker-bearing sources; these tests exercise output ownership, not C# syntax.
 let private generated name text : GeneratedFile =
   { Name = name
     Content = Output.marker + "\n" + text + "\n" }
@@ -20,6 +22,7 @@ let private generated name text : GeneratedFile =
 let private originals =
   [| generated "First.cs" "// first"; generated "Deleted.cs" "// deleted" |]
 
+/// Captures exact file bytes while excluding the coordination lock, which may be created by valid writes.
 let private snapshot directory =
   Directory.GetFiles directory
   |> Array.filter (fun path ->
@@ -29,12 +32,16 @@ let private snapshot directory =
   |> Array.map (fun path -> Path.GetFileName path, File.ReadAllBytes path)
   |> Map.ofArray
 
+/// Materializes the persisted recovery format to simulate interruption at precise per-file states.
 let private journal directory files =
   File.WriteAllText(
     Path.Combine(directory, journalName),
     JsonSerializer.Serialize({ Version = 1; Files = files }: OutputJournal)
   )
 
+/// An interrupted batch can span updates, deletions, creations, and the manifest. Restore all before-images
+/// and verify idempotence; a dry run must leave the interrupted state untouched. Individual replacements
+/// are atomic, while the journal supplies recovery across the batch.
 [<Test>]
 let ``recovery restores mixed updates deletions creations and manifest atomically`` () =
   TestSupport.withDirectory (fun directory ->
@@ -88,6 +95,8 @@ let ``recovery restores mixed updates deletions creations and manifest atomicall
     Assert.That(snapshot directory, Is.EqualTo(before :> obj))
   )
 
+/// A safe first snapshot must not be restored before a later snapshot reveals a manual edit.
+/// Reject the whole recovery attempt without touching either file or discarding the journal.
 [<Test>]
 let ``recovery validates every entry before restoring any file`` () =
   TestSupport.withDirectory (fun directory ->
@@ -120,6 +129,8 @@ let ``recovery validates every entry before restoring any file`` () =
     Assert.That(snapshot directory, Is.EqualTo(before :> obj))
   )
 
+/// Malformed ownership records must fail their specific validation rule, not merely throw later for an
+/// unrelated collision. Byte snapshots ensure rejection does not alter existing generated sources.
 [<TestCase("null", "Invalid output manifest")>]
 [<TestCase("{\"Version\":2,\"Owner\":\"GodotWithFSharp\",\"Inputs\":[],\"Files\":[]}", "Invalid output manifest")>]
 [<TestCase("{\"Version\":1,\"Owner\":\"GodotWithFSharp\",\"Inputs\":[],\"Files\":[{\"Name\":\"../Outside.cs\",\"Hash\":\"a\"}]}",
@@ -144,6 +155,8 @@ let ``invalid manifests do not modify output`` (content: string) (expected: stri
     Assert.That(snapshot directory, Is.EqualTo(before :> obj))
   )
 
+/// A journal is not permission to overwrite handwritten or out-of-directory files. Keep a sibling sentinel
+/// inside the temporary workspace and verify both the rejection reason and preservation of its bytes.
 [<TestCase("../Outside.cs", true)>]
 [<TestCase("First.cs", false)>]
 let ``invalid recovery paths and unowned snapshots are refused`` name validMarker =
@@ -192,6 +205,8 @@ let ``invalid recovery paths and unowned snapshots are refused`` name validMarke
     Assert.That(File.ReadAllText sibling, Is.EqualTo "// handwritten sibling")
   )
 
+/// Changing filename casing can break Godot resource identity differently across filesystems. Require an
+/// explicit migration rather than treating a case-only rename as a normal update.
 [<Test>]
 let ``case only renames require explicit migration`` () =
   TestSupport.withDirectory (fun directory ->
@@ -211,6 +226,7 @@ let ``case only renames require explicit migration`` () =
     Assert.That(snapshot directory, Is.EqualTo(before :> obj))
   )
 
+/// A second writer must fail while the directory lock is held, without changing sources or the manifest.
 [<Test>]
 let ``a competing writer cannot change a locked output directory`` () =
   TestSupport.withDirectory (fun directory ->

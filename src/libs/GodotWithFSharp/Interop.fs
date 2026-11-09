@@ -83,6 +83,8 @@ type RuntimeObject<'node, 'impl when 'node :> Node and 'impl :> Impl<'node>> =
 /// Helpers for live implementation lookup and typed scene instantiation.
 [<AutoOpen>]
 module Extension =
+  /// Centralizes typed child lookup so both node-returning and implementation-returning APIs
+  /// validate the live node type and contract while evaluating the implementation getter exactly once.
   let private tryRuntime<'node, 'impl when 'node :> Node and 'node: not struct and 'impl :> Impl<'node>>
     (parent: Node)
     (path: NodePath)

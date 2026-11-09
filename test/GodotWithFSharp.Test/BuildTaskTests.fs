@@ -1,3 +1,4 @@
+/// Exercises the MSBuild process adapter with a controlled CLI, separately from generator semantics.
 module GodotWithFSharp.Test.BuildTaskTests
 
 open System
@@ -10,6 +11,8 @@ open NUnit.Framework
 let private repository =
   Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "../.."))
 
+/// A UTF-8 CLI fixture with success, failure, and sleeping-descendant modes; avoids relying on a
+/// particular generator error or a large input to trigger process-adapter behavior.
 let private fakeTool =
   """
 using System;
@@ -41,6 +44,8 @@ public static class Program {
 }
 """
 
+/// Compiles the dummy CLI and invokes the real task from a temporary MSBuild project.
+/// Paths contain spaces and non-ASCII text to expose broken argument quoting or stream decoding.
 let private withTask mode action =
   TestSupport.withDirectory (fun directory ->
     let tool = Path.Combine(directory, "Fake Tool.dll")
@@ -90,6 +95,8 @@ let private withTask mode action =
     action directory project outputPath
   )
 
+/// Warnings must remain native build warnings on both successful and failed CLI exits. Startup failures
+/// need GFS203, and non-warning stderr must remain visible instead of being swallowed by warning parsing.
 [<TestCase("Success", true)>]
 [<TestCase("Error", false)>]
 [<TestCase("StartFailure", false)>]
@@ -112,6 +119,8 @@ let ``task preserves arguments warnings and failure status`` (mode: string) (suc
           Assert.That(output, Does.Contain "GFS203")
     )
 
+/// Wait for the real 120-second task deadline, then verify GFS202 and termination of a known descendant.
+/// Checking only the parent exit would miss orphaned processes that retain output handles or keep running.
 [<Test>]
 let ``generation timeout stops the entire subprocess tree`` () =
   withTask

@@ -5,6 +5,7 @@ open System.IO
 open Godot
 open GodotWithFSharp
 
+/// Implements both typed markers so tests can separate interface compatibility from the actual Node/Node2D type.
 type RuntimeHelperImplementation() =
   interface Impl<Node>
   interface Impl<Node2D>
@@ -20,12 +21,15 @@ type RuntimeHelperState =
   static member Failure = failure
   static member Reads = reads
   static member LastCreated = created
+  /// Captures each script-created root so failed instantiation can be checked for native-object release.
   static member Record(node: Node) = created <- node
 
+  /// Selects a value/null/throwing getter and resets its read count for the next assertion.
   static member Configure(value: string) =
     mode <- value
     reads <- 0
 
+  /// Returns a stable implementation, null, or the same sentinel exception while counting getter evaluations.
   static member Read() =
     reads <- reads + 1
 
@@ -34,11 +38,13 @@ type RuntimeHelperState =
     | "throw" -> raise failure
     | _ -> expected
 
+/// Engine-only checks for lookup contracts and PackedScene ownership on success and failure.
 module RuntimeHelperChecks =
   let private require condition message =
     if not condition then
       failwith message
 
+  /// Distinguishes propagated getter exceptions from fresh validation exceptions of the same CLR type.
   let private throwsSame action =
     try
       action ()
@@ -53,6 +59,8 @@ module RuntimeHelperChecks =
     with :? InvalidOperationException ->
       true
 
+  /// Uses a real C# Godot script so PackedScene preserves runtime interfaces across instantiation.
+  /// Checks null/throwing getters, exact implementation identity, failed-root release, loading, and invalid parents.
   let run () =
     let script = GD.Load<CSharpScript> "res://RuntimeHelperNode.cs"
     use value = script.New()

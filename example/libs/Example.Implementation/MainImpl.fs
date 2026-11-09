@@ -4,6 +4,7 @@ open System
 open Godot
 open GodotWithFSharp
 
+/// Coordinates the example scene and its reset signal; command-line smoke mode exercises the same visible behavior.
 [<GenerateGodotNode("Main", typeof<Node>)>]
 type MainImpl(node: Node) =
   let smokeTest =
@@ -24,6 +25,7 @@ type MainImpl(node: Node) =
 
   interface Impl<Node>
 
+  /// Wires the reset button after scene values and child nodes are ready, recording the initial movement position.
   [<GenerateGodotOverride>]
   member _._Ready() =
     initialPosition <- (bouncerNode ()).Position
@@ -36,6 +38,7 @@ type MainImpl(node: Node) =
         )
       )
 
+  /// Refreshes the status UI and, in smoke mode, checks scene overrides, movement, helpers, and reset wiring.
   [<GenerateGodotOverride>]
   member _._Process(_delta: double) =
     frames <- frames + 1

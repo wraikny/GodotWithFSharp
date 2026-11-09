@@ -24,6 +24,27 @@ Implementation DLLs
 
 The CLI and generation API use custom-attribute metadata instead of executing attribute constructors. Default providers are inspected but execute only when Godot evaluates defaults or creates a node.
 
+## Reading the implementation
+
+Start with the portable model, then follow one node through inspection, validation, rendering, and output. Each stage has a separate responsibility:
+
+| Source | Input and responsibility | Result |
+| --- | --- | --- |
+| [Definitions.fs](../src/tools/GodotWithFSharp.CodeGenerator/Definitions.fs) | Describes names/types, Export defaults, callback mappings, nodes, and diagnostics without retaining reflection objects | Portable definitions shared by analysis and rendering |
+| [Metadata.fs](../src/tools/GodotWithFSharp.CodeGenerator/Metadata.fs) | Resolves DLLs and restored dependencies, rejects conflicting identities, and owns the metadata-only context | Analysis results usable after the context is disposed |
+| [Analysis.fs](../src/tools/GodotWithFSharp.CodeGenerator/Analysis.fs) | Checks a complete reflected batch for constructibility, Export/override validity, generated-member collisions, and missing abstract callbacks | Valid nodes plus nonfatal warnings, or aggregated errors |
+| [ExportDefaults.fs](../src/tools/GodotWithFSharp.CodeGenerator/ExportDefaults.fs) | Validates literal types or static provider signatures without reading property values | A literal or deferred member reference |
+| [TypeIdentity.fs](../src/tools/GodotWithFSharp.CodeGenerator/TypeIdentity.fs) | Compares types across runtime and metadata reflection contexts | Identity checks independent of object reference equality |
+| [CSharpSyntax.fs](../src/tools/GodotWithFSharp.CodeGenerator/CSharpSyntax.fs) | Handles escaped identifiers, global type names, array/generic syntax, and lossless literal spelling | Roslyn syntax nodes and deterministic C# text |
+| [Generator.fs](../src/tools/GodotWithFSharp.CodeGenerator/Generator.fs) | Builds the implementation constructor, Export proxies, callback forwarding, and optional disposal guard | In-memory scripts; generation APIs do not write files |
+| [Output.fs](../src/tools/GodotWithFSharp.CodeGenerator/Output.fs) | Checks ownership/content hashes, plans changes, locks writers, and journals file replacements | Protected source updates and recoverable bookkeeping |
+| [Program.fs](../src/tools/GodotWithFSharp.CodeGenerator/Program.fs) | Parses CLI paths/options and translates results into exit status and diagnostics | A normal generation run or a read-only plan |
+| [Generate.cs](../src/tools/GodotWithFSharp.Build/Generate.cs) | Runs the CLI in a subprocess and maps warnings/errors into MSBuild events | Build success/failure with bounded subprocess lifetime |
+
+`NodeDefinition` is the boundary between analysis and rendering. `DefaultExpression` distinguishes literal data from a provider that runs later; `OverrideDefinition.Name` is the Godot callback, while `ImplementationName` is the method it forwards to. `OutputChanges` describes source files only: changes to the manifest, recovery journal, and lock are internal bookkeeping.
+
+When extending generation, validate new prerequisites in analysis before building syntax. Keep metadata inspection free of implementation execution, preserve exact literal semantics when rendered C# is parsed again, and test actual generated C# compilation when syntax alone cannot establish correctness. See [development and testing](development.md) for the test layers.
+
 ## Runtime contracts
 
 An implementation is constructed once per node. Declared export defaults are then applied to it, followed by Godot's serialized scene values. Scene-dependent initialization uses a forwarded `_Ready` method. Ordinary later assignments are not rewritten into defaults.

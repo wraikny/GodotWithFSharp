@@ -1,3 +1,4 @@
+/// Executes generated notification bodies to isolate exception and disposal-guard behavior from Godot.
 module GodotWithFSharp.Test.LifetimeGenerationTests
 
 open System
@@ -5,8 +6,8 @@ open System.Reflection
 open NUnit.Framework
 open GodotWithFSharp.CodeGenerator
 
-// Execute the generated notification body with a managed Node double. Real engine
-// notification delivery and tree lifetimes remain covered by GodotIntegrationTests.
+/// Compiles a generated disposable node with a managed Node double and configurable throwing callbacks.
+/// This checks generated control flow; engine notification delivery is covered by GodotIntegrationTests.
 let private create () =
   let definition =
     { Name = "Probe"
@@ -50,6 +51,8 @@ namespace Lifetime {
   let impl = node.GetType().GetProperty("Impl").GetValue node
   node, impl
 
+/// Cleanup must run even when user notification handling throws. The disposal guard must be set before
+/// Dispose runs, so a throwing Dispose cannot cause a later final notification to dispose the object twice.
 [<TestCase(false, false)>]
 [<TestCase(true, false)>]
 [<TestCase(false, true)>]
@@ -76,6 +79,7 @@ let ``final notification always disposes once including exception paths`` throwN
   Assert.That(typ.GetField("Disposals").GetValue impl, Is.EqualTo 1)
   Assert.That(typ.GetField("Notifications").GetValue impl, Is.EqualTo 2)
 
+/// An exception in a normal notification must not be mistaken for final deletion and release the implementation.
 [<Test>]
 let ``ordinary notifications including failures do not dispose`` () =
   let node, impl = create ()

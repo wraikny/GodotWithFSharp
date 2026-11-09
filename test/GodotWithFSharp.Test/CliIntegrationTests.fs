@@ -1,3 +1,4 @@
+/// Checks metadata-only inspection from a fresh process with explicitly controlled dependency resolution.
 module GodotWithFSharp.Test.CliIntegrationTests
 
 open System
@@ -9,6 +10,9 @@ open GodotWithFSharp
 open GodotWithFSharp.CodeGenerator
 open GodotWithFSharp.Test
 
+/// An in-process test can accidentally provide dependencies or execute input code unnoticed. A fresh CLI
+/// first fails without references, then succeeds with them; sentinel-writing initializers and attributes,
+/// plus throwing constructors/providers, detect any regression from metadata-only inspection.
 [<Test>]
 let ``fresh CLI processes resolve explicit dependencies without executing input code`` () =
   let root =

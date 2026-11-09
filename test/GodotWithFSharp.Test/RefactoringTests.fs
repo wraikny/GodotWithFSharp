@@ -1,3 +1,4 @@
+/// Focused regressions for portable default/type models and output behavior preserved during refactoring.
 module GodotWithFSharp.Test.RefactoringTests
 
 open System
@@ -9,6 +10,7 @@ open NUnit.Framework
 open GodotWithFSharp.CodeGenerator
 open GodotWithFSharp.Test.Fixtures
 
+/// Builds a minimal portable node so model-rendering tests do not depend on reflection or input constructors.
 let private node exports =
   { Name = "Defaults"
     Implementation = TypeReference.named "Example.Implementation" [||]
@@ -19,6 +21,8 @@ let private node exports =
     DisposeImplementation = false
     ImplementsDisposable = false }
 
+/// Attribute reflection can widen boxed values, especially enum arguments. Preserve exact supported widths
+/// and values in the portable model before rendering any C#.
 [<Test>]
 let ``attribute decoding preserves literal widths and enum underlying values`` () =
   let definition =
@@ -50,6 +54,7 @@ let ``attribute decoding preserves literal widths and enum underlying values`` (
 
   Assert.That(actual, Is.EqualTo(expected :> obj))
 
+/// Supported and rejected Variant shapes, including packed-array and Godot generic-collection boundaries.
 let compatibilityCases () =
   [ typeof<int>, true
     typeof<string>, true
@@ -68,6 +73,8 @@ let compatibilityCases () =
     typeof<Godot.Collections.Array<DateTime>>, false ]
   |> List.map (fun (typ, supported) -> TestCaseData(typ, supported))
 
+/// Isolate GFS011 type compatibility from other validation rules: some fixtures intentionally have an
+/// invalid null default for a value type. ExportValidationTests separately proves valid defaults generate C#.
 [<TestCaseSource(nameof compatibilityCases)>]
 let ``export compatibility distinguishes packed arrays and Godot collections`` (typ: Type) supported =
   let implementation = typedefof<InvalidFixtures.GenericExport<_>>.MakeGenericType typ
@@ -87,6 +94,8 @@ let ``export compatibility distinguishes packed arrays and Godot collections`` (
 
   Assert.That(rejected, Is.EqualTo(not supported))
 
+/// A portable definition must distinguish a static property read from a method call after its metadata
+/// context is disposed; the emitted syntax needs parentheses only for the latter.
 [<Test>]
 let ``metadata providers retain property and method semantics without execution`` () =
   let definitions = Metadata.read [ typeof<ExampleImpl>.Assembly.Location ] []
@@ -112,6 +121,7 @@ let ``metadata providers retain property and method semantics without execution`
   Assert.That(source, Does.Contain "ExportDefaultValues.Offset;")
   Assert.That(source, Does.Contain "ExportDefaultValues.CreateOffset();")
 
+/// Literal boundaries and IEEE special values whose C# spelling can change their type, value, or zero sign.
 let literalCases () =
   [ "System.Boolean", DefaultConstant.Boolean true, box true
     "System.String", DefaultConstant.String "quote\"\\\n\t\u0000", box "quote\"\\\n\t\u0000"
@@ -144,6 +154,9 @@ let literalCases () =
     "System.Double", DefaultConstant.Double Double.NegativeInfinity, box Double.NegativeInfinity ]
   |> List.map (fun (name, constant, value) -> TestCaseData(name, constant, value))
 
+/// Rendering and reparsing can change signed literals or lose negative zero. Bind the complete generated
+/// class, inspect the semantic constant, and compare floating-point bits as well as numeric equality.
+/// Managed Godot doubles isolate literal semantics; engine-visible defaults are tested separately.
 [<TestCaseSource(nameof literalCases)>]
 let ``portable defaults compile to the original CLR constant`` (name: string) (constant: DefaultConstant) (value: obj) =
   let definition =
@@ -209,6 +222,7 @@ namespace Example {{ public class Implementation {{ public Implementation(Godot.
     Assert.That(BitConverter.DoubleToInt64Bits actual, Is.EqualTo(BitConverter.DoubleToInt64Bits expected))
   | _ -> ()
 
+/// Reject handwritten collisions before taking a lock, so even a refused operation leaves no bookkeeping files.
 [<Test>]
 let ``ownership preflight rejects conflicts without creating a lock`` () =
   let directory =
@@ -233,6 +247,8 @@ let ``ownership preflight rejects conflicts without creating a lock`` () =
   finally
     Directory.Delete(directory, true)
 
+/// No-op generation must preserve both source and manifest timestamps; otherwise normal builds can
+/// trigger unnecessary recompilation or repeated Godot resource imports.
 [<Test>]
 let ``no change generation preserves both source and manifest timestamps`` () =
   let directory =

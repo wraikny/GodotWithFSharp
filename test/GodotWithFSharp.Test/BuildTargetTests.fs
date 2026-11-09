@@ -1,3 +1,4 @@
+/// Tests generation-target preconditions and project-reference policy independently of consumer compilation.
 module GodotWithFSharp.Test.BuildTargetTests
 
 open System.IO
@@ -7,7 +8,7 @@ open NUnit.Framework
 let private repository =
   Path.GetFullPath(Path.Combine(__SOURCE_DIRECTORY__, "../.."))
 
-// Minimal consumers isolate the target's preconditions without a restore/build.
+/// Builds a minimal MSBuild consumer with controlled reference resolution, avoiding unrelated restore failures.
 let private project directory implementation ns =
   let targets =
     SecurityElement.Escape(Path.Combine(repository, "build/GodotWithFSharp.targets"))
@@ -27,6 +28,8 @@ let private project directory implementation ns =
 
   path
 
+/// Missing implementation references and namespaces must produce their specific actionable GFS codes,
+/// without creating a generation directory or reaching the CLI task.
 [<TestCase(false, "Example", "GFS204")>]
 [<TestCase(true, "", "GFS205")>]
 let ``generation preconditions report actionable errors without output``
@@ -51,6 +54,7 @@ let ``generation preconditions report actionable errors without output``
     Assert.That(Directory.Exists(Path.Combine(directory, "scripts/generated")), Is.False)
   )
 
+/// IDE evaluation must not generate files or complain about temporarily incomplete consumer configuration.
 [<Test>]
 let ``design time builds do not start generation or create output`` () =
   TestSupport.withDirectory (fun directory ->
@@ -71,6 +75,8 @@ let ``design time builds do not start generation or create output`` () =
     Assert.That(Directory.Exists(Path.Combine(directory, "scripts/generated")), Is.False)
   )
 
+/// A Godot app's output, target framework, or RID must not redirect the helper tools' own build outputs.
+/// Inspect the reference metadata carrying the removal policy without downloading RID-specific packs.
 [<Test>]
 let ``consumer output and runtime properties are removed from tool references`` () =
   TestSupport.withDirectory (fun directory ->

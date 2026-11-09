@@ -4,16 +4,21 @@ open System
 open Godot
 open GodotWithFSharp
 
+/// Shared observations survive a probe node being freed, allowing another live node to inspect disposal order.
 type private Counters() =
   static member val Disposed = 0 with get, set
   static member val OrderValid = true with get, set
 
+/// Supplies a non-scalar default whose editor and runtime values must agree in the real engine.
 type ExportDefaults =
   static member Offset = Vector2(12.0f, 34.0f)
 
+/// Negative enum value used to catch invalid signed-cast syntax and incorrect Godot default decoding.
 type SignedExport =
   | MinusOne = -1
 
+/// Engine probe for default values, repeated tree entry/Ready, and exactly-once final disposal.
+/// Exported counters use no-op setters so GDScript can observe state without constructor defaults resetting it.
 [<GenerateGodotNode("LifecycleProbe", typeof<Node>, Tool = true)>]
 type LifecycleProbeImpl(_node: Node) =
   let mutable enters = 0
@@ -68,6 +73,7 @@ type LifecycleProbeImpl(_node: Node) =
   [<GenerateGodotOverride("_Ready")>]
   member _.Ready() = readies <- readies + 1
 
+  /// Observes final notification before disposal; forwarding after cleanup would invalidate the shared order check.
   [<GenerateGodotOverride("_Notification")>]
   member _.Notify(what: int) =
     if what = int GodotObject.NotificationPredelete then
@@ -81,6 +87,7 @@ type LifecycleProbeImpl(_node: Node) =
       disposed <- true
       Counters.Disposed <- Counters.Disposed + 1
 
+/// Would add an unmistakable counter increment if the generator incorrectly disposed a borrowed implementation.
 [<GenerateGodotNode("BorrowedProbe", typeof<Node>, DisposeImplementation = false)>]
 type BorrowedProbeImpl(_node: Node) =
   interface Impl<Node>
@@ -89,12 +96,15 @@ type BorrowedProbeImpl(_node: Node) =
     member _.Dispose() =
       Counters.Disposed <- Counters.Disposed + 100
 
+/// Supplies an incompatible typed marker for a negative runtime lookup.
 type private Expected2DImpl() =
   interface Impl<Node2D>
 
+/// Stable implementation object for identity and single-getter-read assertions.
 type private CountingImpl() =
   interface Impl<Node>
 
+/// Handwritten runtime contract whose getter counts reads, exposing accidental repeated implementation access.
 type private CountingRuntimeNode() =
   inherit Node()
   let impl = CountingImpl()
@@ -106,6 +116,7 @@ type private CountingRuntimeNode() =
       this.Reads <- this.Reads + 1
       impl
 
+/// Publishes one GDScript-readable result for engine-only lookup and scene-instantiation checks.
 [<GenerateGodotNode("HelperProbe", typeof<Node>)>]
 type HelperProbeImpl(node: Node) =
   let mutable valid = false
@@ -116,6 +127,8 @@ type HelperProbeImpl(node: Node) =
     with get () = valid
     and set (_value: bool) = ()
 
+  /// Runs in Ready so node paths are meaningful; checks missing/wrong/freed nodes, identity, getter counts,
+  /// and required-lookup failures, then invokes the dedicated scene and exception-path checks.
   [<GenerateGodotOverride("_Ready")>]
   member this.Check() =
     let plain = new Node2D(Name = "Plain")

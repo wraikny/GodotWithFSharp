@@ -3,7 +3,10 @@ namespace GodotWithFSharp.CodeGenerator
 open System
 open System.Reflection
 
+/// Reads and validates explicit Export defaults using attribute metadata only.
+/// Providers are represented as member references; their getters and methods never run during generation.
 module internal ExportDefaults =
+  /// Preserves each supported CLR literal's width and floating-point value in the portable default model.
   let private readConstant (value: obj) =
     match value with
     | null -> Ok DefaultConstant.Null
@@ -26,11 +29,13 @@ module internal ExportDefaults =
     prop.GetCustomAttributesData()
     |> Seq.tryFind (fun a -> a.AttributeType.FullName = name)
 
+  /// Unwraps boxed attribute arguments, which metadata-only reflection may expose as nested typed values.
   let rec private unwrap (value: CustomAttributeTypedArgument) =
     match value.Value with
     | :? CustomAttributeTypedArgument as nested -> unwrap nested
     | raw -> raw
 
+  /// Resolves exactly one public static provider of the exported type without evaluating its value.
   let private provider (prop: PropertyInfo) (attr: CustomAttributeData) =
     let typ = attr.ConstructorArguments.[0].Value :?> Type
     let name = attr.ConstructorArguments.[1].Value :?> string
@@ -78,6 +83,8 @@ module internal ExportDefaults =
 
         Ok(StaticProvider(TypeReference.ofType typ, memberKind))
 
+  /// Requires exactly one declaration and validates literal/null compatibility or a static provider signature.
+  /// Returns an explanation for GFS020 rather than relying on implementation property initializers.
   let read (prop: PropertyInfo) =
     let constant = attribute "GodotWithFSharp.GodotExportDefault" prop
     let factory = attribute "GodotWithFSharp.GodotExportDefaultProvider" prop
