@@ -17,12 +17,12 @@ let ``Godot editor defaults scene values lifecycle and runtime helpers work toge
   let engine = Environment.GetEnvironmentVariable "GODOT_BIN"
 
   if String.IsNullOrWhiteSpace engine then
-    Assert.Ignore "Set GODOT_BIN to a Godot 4.6.2 .NET executable to run engine integration tests."
+    Assert.Ignore "Set GODOT_BIN to a matching Godot .NET executable to run engine integration tests."
 
   Assert.That(File.Exists engine, Is.True, "GODOT_BIN must point to an executable.")
   let code, version = Processes.run 30000 repository engine [ "--version" ]
   Assert.That(code, Is.Zero, version)
-  Assert.That(version.Trim(), Does.StartWith "4.6.2.stable.mono", version)
+  Assert.That(version.Trim(), Does.StartWith $"{TestSupport.godotVersion}.stable.mono", version)
 
   let logs =
     Path.Combine(

@@ -67,7 +67,7 @@ let ``ordinary Godot builds use resolved configurations and update generated sou
 
     File.WriteAllText(
       Path.Combine(app, "BuildProbe.csproj"),
-      $"""<Project Sdk="Godot.NET.Sdk/4.6.2"><PropertyGroup><TargetFramework>net8.0</TargetFramework><GodotWithFSharpNamespace>BuildProbe.Generated</GodotWithFSharpNamespace><GodotWithFSharpOutput>{generatedRelative}</GodotWithFSharpOutput></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"{referenceProperties}/></ItemGroup><Import Project="{targets}"/></Project>"""
+      $"""<Project Sdk="Godot.NET.Sdk/{TestSupport.godotVersion}"><PropertyGroup><TargetFramework>net8.0</TargetFramework><GodotWithFSharpNamespace>BuildProbe.Generated</GodotWithFSharpNamespace><GodotWithFSharpOutput>{generatedRelative}</GodotWithFSharpOutput></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"{referenceProperties}/></ItemGroup><Import Project="{targets}"/></Project>"""
     )
 
     let solution = Path.Combine(root, "Consumer.sln")

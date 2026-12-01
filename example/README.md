@@ -13,7 +13,7 @@ example/
 
 ## Build and run
 
-Use a .NET 8 SDK, version 8.0.100 or later, and Godot 4.6.2 **.NET edition**. Run from the repository root:
+Use a .NET SDK from majors 8 through 11 (minimum 8.0.100) and Godot 4.6.2 or 4.7.2 **.NET edition**. Run from the repository root:
 
 ```shell
 dotnet build example/apps/Godot/Example.csproj

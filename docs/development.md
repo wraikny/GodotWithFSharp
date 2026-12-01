@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) | [Get Started](get-started.md) | [Design](design.md)
 
-Run the commands on this page from the repository root. Use a .NET 8 SDK, version 8.0.100 or later. Engine tests and the example use Godot 4.6.2 .NET edition.
+Run the commands on this page from the repository root. Use a .NET SDK from major versions 8 through 11 (minimum 8.0.100). The repository's `global.json` selects the latest installed stable SDK starting at that baseline. Projects target `net8.0`; the generator permits runtime major roll-forward. To run the tests on a newer runtime without installing runtime 8, set `DOTNET_ROLL_FORWARD=LatestMajor`, as CI does. Engine tests and the example cover Godot 4.6.2 and 4.7.2 .NET editions.
 
 ## Build, test, and format
 
@@ -106,7 +106,7 @@ FSharp.Core is fixed at 8.0.100 in the repository's internal settings. Direct an
 
 When updating a dependency, restore the affected projects and configurations, review their lock-file changes, and verify restoration with `--locked-mode`. Keep the Godot engine, GodotSharp, and Godot.NET.Sdk aligned.
 
-The [Verify workflow](../.github/workflows/verify.yml) covers Windows/Linux x64 with SDK 8.0.100 and the latest 8.0 SDK. It restores locked dependencies, runs formatting and engine tests, builds ExportDebug/ExportRelease, verifies the tool package, and checks for generated-source or lock-file changes.
+The [Verify workflow](../.github/workflows/verify.yml) has sixteen jobs: Windows/Linux x64, the latest SDK in each major version 8, 9, 10, and 11, and Godot 4.6.2/4.7.2. Each job installs only its selected SDK into an isolated directory, disables the setup action's extra LTS runtime installation, and checks the selected SDK and runtime majors. `DOTNET_ROLL_FORWARD=LatestMajor` makes the `net8.0` tools, tests, and Godot applications run on that job's runtime. Each job restores locked dependencies, runs formatting and engine tests, builds ExportDebug/ExportRelease, verifies the tool package, and checks for generated-source or lock-file changes. This validates the common `net8.0` build and runtime contract on each major; it does not test every application target framework or deployment platform.
 
 ## Contributing with Codex
 

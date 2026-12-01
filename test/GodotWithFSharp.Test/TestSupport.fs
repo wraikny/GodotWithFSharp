@@ -7,6 +7,9 @@ open Microsoft.CodeAnalysis
 open Microsoft.CodeAnalysis.CSharp
 open NUnit.Framework
 
+/// Uses the restored bindings version for consumer projects and engine assertions in the CI matrix.
+let godotVersion = typeof<Godot.Node>.Assembly.GetName().Version.ToString 3
+
 /// Runs a test in a unique workspace and removes its files even when an assertion fails.
 let withDirectory action =
   let directory =

@@ -46,7 +46,7 @@ let private withConsumer action =
 /// Reads evaluated properties and package references as JSON without restoring or compiling the probe.
 let private evaluate root project extra =
   let code, output =
-    Processes.run
+    Processes.runWithEnvironment
       60000
       root
       "dotnet"
@@ -56,6 +56,7 @@ let private evaluate root project extra =
          "-getProperty:GodotVersion,TargetFramework,ConsumerMarker"
          "-getItem:PackageReference" ]
        @ extra)
+      [ "GodotVersion", ""; "GodotWithFSharpConfiguration", "" ]
 
   Assert.That(code, Is.Zero, output)
   JsonDocument.Parse output
@@ -164,7 +165,7 @@ let ``Godot SDK version mismatches fail before compilation`` () =
   Assert.That(code, Is.Zero, output)
 
   let code, output =
-    Processes.run 60000 repository "dotnet" (arguments @ [ "-p:GodotVersion=4.7.2" ])
+    Processes.run 60000 repository "dotnet" (arguments @ [ "-p:GodotVersion=0.0.0" ])
 
   Assert.That(code, Is.Not.Zero)
   Assert.That(output, Does.Contain "GFS200")

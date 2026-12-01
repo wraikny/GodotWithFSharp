@@ -58,7 +58,7 @@ type WarningImpl(_node: Node) =
     // Suppress the C# warning: the generator must still provide its own native MSBuild warning.
     File.WriteAllText(
       Path.Combine(app, "Warnings.csproj"),
-      $"""<Project Sdk="Godot.NET.Sdk/4.6.2"><PropertyGroup><TargetFramework>net8.0</TargetFramework><NoWarn>$(NoWarn);CS0108</NoWarn><GodotWithFSharpNamespace>WarningProbe.Generated</GodotWithFSharpNamespace></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"/></ItemGroup><Import Project="{targets}"/></Project>"""
+      $"""<Project Sdk="Godot.NET.Sdk/{TestSupport.godotVersion}"><PropertyGroup><TargetFramework>net8.0</TargetFramework><NoWarn>$(NoWarn);CS0108</NoWarn><GodotWithFSharpNamespace>WarningProbe.Generated</GodotWithFSharpNamespace></PropertyGroup><ItemGroup><ProjectReference Include="../Implementation/Implementation.fsproj" GodotWithFSharpImplementation="true"/></ItemGroup><Import Project="{targets}"/></Project>"""
     )
 
     File.WriteAllText(Path.Combine(app, "project.godot"), "config_version=5\n[application]\nconfig/name=\"Warnings\"\n")

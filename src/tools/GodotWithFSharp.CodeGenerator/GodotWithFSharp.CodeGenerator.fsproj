@@ -2,6 +2,8 @@
   <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Permit SDK-only installations of newer .NET majors to execute the generator. -->
+    <RollForward>Major</RollForward>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>godot-fsharp-gen</ToolCommandName>
     <Version>0.1.0</Version>

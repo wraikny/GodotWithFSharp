@@ -66,15 +66,17 @@ let files = Generator.generateDefinitions generatedNamespace analysis.Nodes
 
 The supported baseline is .NET 8 / SDK 8.0.100 and Godot 4.6.2 .NET edition. Match the engine, GodotSharp, and Godot.NET.Sdk versions. The MSBuild checks compare the SDK's GodotSharp and source-generator package versions with `GodotVersion`; mismatches report `GFS200` or `GFS201`.
 
-CI covers Windows/Linux x64 with the minimum and latest .NET 8 SDKs. Other operating systems, architectures, and Godot versions have not been validated. The engine is used to run generated nodes, the example, and engine integration tests; code generation and non-engine tests use restored managed assemblies.
+The Verify workflow covers Windows/Linux x64 with .NET SDK/runtime majors 8 through 11 and Godot 4.6.2/4.7.2. Other operating systems, architectures, and Godot versions are outside this matrix. The engine is used to run generated nodes, the example, and engine integration tests; code generation and non-engine tests use restored managed assemblies.
 
 Keep shared Godot settings in the consumer's root `GodotWithFSharp.props`, and import it from the consumer's `Directory.Build.props`. The submodule searches above its root for the nearest shared file. Set `GodotWithFSharpConfiguration` to choose a different file, or pass `-p:GodotVersion=...` for an explicit version override.
 
 The submodule uses its own project target frameworks and internal dependency policy. Parent `Directory.Build.props` and `Directory.Packages.props` policy is isolated by default. For a temporary migration from the legacy inheritance behavior, pass `-p:GodotWithFSharpImportParentProps=true`; this also brings in parent items and package policy.
 
-The repository's `global.json` selects .NET 8 SDKs, starting at 8.0.100 and rolling forward to the latest installed 8.0 feature band. Each internal F# project uses FSharp.Core 8.0.100. NuGet locks record direct and transitive dependencies; the Godot applications have separate Debug, ExportDebug, and ExportRelease locks. See [dependency maintenance](development.md#dependency-maintenance).
+The repository's `global.json` starts at SDK 8.0.100 with `latestMajor` roll-forward, allowing the latest installed stable SDK to build the common `net8.0` projects. The supported SDK/runtime range is currently 8 through 11; a future SDK selected by this policy is not automatically validated. Consumers select their own SDK through their own root `global.json`. The generator uses `RollForward=Major`, so it can run on a newer runtime when runtime 8 is absent. This setting applies to the generator, not to the consumer's game; the consumer controls its game's target framework and runtime policy. Each internal F# project uses FSharp.Core 8.0.100. NuGet locks record direct and transitive dependencies; the Godot applications have separate Debug, ExportDebug, and ExportRelease locks. See [dependency maintenance](development.md#dependency-maintenance).
 
 ## Run the CLI directly
+
+The bundled example and integration projects default to Godot 4.6.2. To select 4.7.2 for the repository's builds and test subprocesses, set both `GodotVersion` and `GodotSdkVersion` to `4.7.2` in the environment. `GodotVersion` selects the managed bindings; `GodotSdkVersion` selects the Godot .NET SDK before project evaluation. Use a matching engine through `GODOT_BIN`. Alternate Godot versions use separate `packages.<version>.lock.json` files, including the configuration name for Godot applications. CI sets both versions and verifies the engine version against the loaded bindings.
 
 Build the implementation first. For the layout in Get Started, run these commands from the game repository root:
 
