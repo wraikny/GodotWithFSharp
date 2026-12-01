@@ -188,6 +188,26 @@ namespace Integration.Generated
             Impl.Ready();
         }
 
+        public global::System.Int32 TakeDamage(global::System.Int32 arg0)
+        {
+            return Impl.AccumulateDamage(arg0);
+        }
+
+        public global::System.Int32 GetDamage()
+        {
+            return Impl.GetDamage();
+        }
+
+        public global::System.String @event(global::System.String arg0)
+        {
+            return Impl.Echo(arg0);
+        }
+
+        public void OnPulse()
+        {
+            Impl.OnPulse();
+        }
+
         private bool _godotImplementationDisposed;
         public override void _Notification(int arg0)
         {

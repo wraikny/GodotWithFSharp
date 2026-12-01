@@ -25,7 +25,26 @@ type LifecycleProbeImpl(_node: Node) =
   let mutable exits = 0
   let mutable readies = 0
   let mutable disposed = false
+  let mutable damage = 0
   interface Impl<Node>
+
+  /// Publishes a renamed, stateful method for GDScript calls and verifies argument/result marshaling.
+  [<GenerateGodotMethod("TakeDamage")>]
+  member _.AccumulateDamage(amount: int) =
+    damage <- damage + amount
+    damage
+
+  /// A void method used as a persisted scene signal connection target.
+  [<GenerateGodotMethod>]
+  member _.OnPulse() = damage <- damage + 1
+
+  /// Lets the engine test observe state after a signal invokes the implementation.
+  [<GenerateGodotMethod>]
+  member _.GetDamage() = damage
+
+  /// A C# keyword must remain callable under its original published name in Godot.
+  [<GenerateGodotMethod("event")>]
+  member _.Echo(value: string) = value
 
   [<Export; GodotExportDefaultProvider(typeof<ExportDefaults>, "Offset")>]
   member val Offset = Vector2.Zero with get, set

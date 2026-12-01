@@ -6,7 +6,7 @@
 
 GodotWithFSharp extracts Godot/F# interop and C# node generation into components that can be reused independently of a game project. Extraction work is scoped to this repository; the original game project is a read-only reference.
 
-F# classes hold behavior and state. Thin generated C# nodes bridge them to Godot's script, export, and callback infrastructure. Physical scripts are compiled through Godot.NET.Sdk and its own source generators.
+F# classes hold behavior and state. Thin generated C# nodes bridge them to Godot's script, export, callback, and explicitly published method infrastructure. Physical scripts are compiled through Godot.NET.Sdk and its own source generators.
 
 ## Generation pipeline
 
@@ -41,9 +41,11 @@ Start with the portable model, then follow one node through inspection, validati
 | [Program.fs](../src/tools/GodotWithFSharp.CodeGenerator/Program.fs) | Parses CLI paths/options and translates results into exit status and diagnostics | A normal generation run or a read-only plan |
 | [Generate.cs](../src/tools/GodotWithFSharp.Build/Generate.cs) | Runs the CLI in a subprocess and maps warnings/errors into MSBuild events | Build success/failure with bounded subprocess lifetime |
 
-`NodeDefinition` is the boundary between analysis and rendering. `DefaultExpression` distinguishes literal data from a provider that runs later; `OverrideDefinition.Name` is the Godot callback, while `ImplementationName` is the method it forwards to. `OutputChanges` describes source files only: changes to the manifest, recovery journal, and lock are internal bookkeeping.
+`NodeDefinition` is the boundary between analysis and rendering. `DefaultExpression` distinguishes literal data from a provider that runs later. `ForwardedMethodDefinition` holds a published signature and its implementation target; `OverrideDefinition` is its callback-specific alias. `Overrides` requires a matching virtual base method, while `Methods` exposes explicitly selected ordinary methods with unique names and Variant-compatible signatures. Both use the same forwarding renderer. `OutputChanges` describes source files only: changes to the manifest, recovery journal, and lock are internal bookkeeping.
 
 When extending generation, validate new prerequisites in analysis before building syntax. Keep metadata inspection free of implementation execution, preserve exact literal semantics when rendered C# is parsed again, and test actual generated C# compilation when syntax alone cannot establish correctness. See [development and testing](development.md) for the test layers.
+
+Callers constructing `NodeDefinition` records directly must initialize `Methods`; use `[||]` when no ordinary methods are published.
 
 ## Runtime contracts
 

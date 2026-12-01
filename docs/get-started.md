@@ -120,6 +120,10 @@ Use the same Godot node type in the attribute, constructor, and `Impl<Node2D>` c
 
 Keep the constructor lightweight. Initialize state that depends on scene values or child nodes in a method marked `[<GenerateGodotOverride("_Ready")>]`.
 
+To expose an ordinary implementation method to GDScript or a scene signal connection, annotate it with
+`[<GenerateGodotMethod>]` or `[<GenerateGodotMethod("PublishedName")>]`. See [public methods](runtime.md#public-methods)
+for supported signatures and naming rules.
+
 ## 4. Connect the Godot project
 
 Add the namespace, marked implementation reference, and targets Import to `apps/Godot/Game.csproj`. Preserve any other settings and references your project already needs.

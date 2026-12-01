@@ -17,6 +17,7 @@ let private node exports =
     BaseType = TypeReference.named "Godot.Node" [||]
     Exports = exports
     Overrides = [||]
+    Methods = [||]
     Tool = false
     DisposeImplementation = false
     ImplementsDisposable = false }

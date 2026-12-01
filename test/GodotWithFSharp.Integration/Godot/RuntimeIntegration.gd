@@ -50,9 +50,31 @@ func _initialize():
     root.add_child(helper)
     valid = valid and helper.get("Valid")
     helper.free()
+
+    # Public bridges must be registered with Godot, not merely callable through managed reflection.
+    var method_node = node_script.new()
+    valid = valid and method_node.has_method("TakeDamage") and method_node.has_method("OnPulse")
+    valid = valid and not method_node.has_method("AccumulateDamage")
+    valid = valid and method_node.call("TakeDamage", 3) == 3
+    valid = valid and method_node.call("TakeDamage", 4) == 7
+    valid = valid and method_node.call("event", "hello") == "hello"
+    # Pack and instantiate a real persistent connection to exercise the scene signal target contract.
+    var timer = Timer.new()
+    timer.name = "PulseSource"
+    method_node.add_child(timer)
+    timer.owner = method_node
+    timer.timeout.connect(Callable(method_node, "OnPulse"), Object.CONNECT_PERSIST)
+    var method_scene = PackedScene.new()
+    valid = valid and method_scene.pack(method_node) == OK
+    var restored = method_scene.instantiate()
+    valid = valid and restored.call("GetDamage") == 0
+    restored.get_node("PulseSource").emit_signal("timeout")
+    valid = valid and restored.call("GetDamage") == 1
+    restored.free()
+    method_node.free()
     observer.free()
     if not valid:
-        printerr("Runtime integration contract failed: export defaults, lifecycle/disposal, or implementation lookup.")
+        printerr("Runtime integration contract failed: defaults, lifecycle, implementation lookup, or public methods.")
         quit(1)
         return
     print("RUNTIME_INTEGRATION_OK")

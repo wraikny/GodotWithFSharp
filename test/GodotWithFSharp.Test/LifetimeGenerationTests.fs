@@ -14,6 +14,7 @@ let private create () =
       Implementation = TypeReference.named "Lifetime.Implementation" [||]
       BaseType = TypeReference.named "Godot.Node" [||]
       Exports = [||]
+      Methods = [||]
       Overrides =
         [| { Name = "_Notification"
              ImplementationName = "Notify"

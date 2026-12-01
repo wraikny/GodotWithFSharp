@@ -119,15 +119,18 @@ type ExportDefinition =
     HintString: string
     Default: DefaultExpression }
 
-/// A Godot callback signature and the implementation method that receives its arguments.
-type OverrideDefinition =
+/// A generated method signature and the implementation method that receives its arguments.
+type ForwardedMethodDefinition =
   {
     Name: string
-    /// The forwarded implementation method, which may have a different name from the Godot callback.
+    /// The implementation method, which may have a different name from the published method.
     ImplementationName: string
     ReturnType: TypeReference
     Parameters: TypeReference array
   }
+
+/// A forwarding signature used to override an existing Godot virtual callback.
+type OverrideDefinition = ForwardedMethodDefinition
 
 /// The validated input for one generated node; contains no live reflection objects.
 type NodeDefinition =
@@ -137,6 +140,8 @@ type NodeDefinition =
     BaseType: TypeReference
     Exports: ExportDefinition array
     Overrides: OverrideDefinition array
+    /// Explicitly published ordinary methods, distinct from virtual Godot callbacks.
+    Methods: ForwardedMethodDefinition array
     /// Whether Godot should run the generated script inside the editor as well as at runtime.
     Tool: bool
     /// The annotation's ownership permission; only disposable implementations can receive cleanup.

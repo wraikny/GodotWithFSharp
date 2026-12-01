@@ -29,6 +29,18 @@ type GenerateGodotOverride(methodName: string) =
   /// Gets the Godot callback name, or null when the implementation method's name is used.
   member _.GetGodotName() = methodName
 
+/// <summary>Exposes an implementation method through a public method on the generated Godot node.</summary>
+/// <param name="methodName">The published method name. Null uses the implementation method's name.</param>
+/// <remarks>Use public instance methods with Variant-compatible parameters and a Variant-compatible or void return.
+/// Published names must be unique and must not hide inherited node members. Parameters are required.</remarks>
+[<Sealed; AllowNullLiteral; AttributeUsage(AttributeTargets.Method)>]
+type GenerateGodotMethod(methodName: string) =
+  inherit Attribute()
+  /// Publishes this method under its implementation name.
+  new() = GenerateGodotMethod null
+  /// Gets the published method name, or null when the implementation method's name is used.
+  member _.GetGodotName() = methodName
+
 open Godot
 
 /// <summary>Declares the generated node's editor default and the implementation's initial exported value.</summary>

@@ -43,6 +43,7 @@ Focused regression tests are split by contract:
 | Test file | Contract |
 | --- | --- |
 | `ExportValidationTests.fs` | Supported Export types generate compilable C# with valid defaults; invalid providers, accessors, and override signatures produce diagnostics |
+| `MethodGenerationTests.fs` | Explicit public methods compile, retain metadata/forwarding semantics, and reject unsupported signatures or conflicting names before output |
 | `OutputRecoveryTests.fs` | Mixed transaction recovery, invalid metadata, ownership, case-only renames, and lock contention preserve existing files |
 | `MetadataResolutionTests.fs` | Conflicting dependency versions, duplicate references, native DLLs, and an isolated NuGet cache |
 | `LifetimeGenerationTests.fs` | Generated notification and disposal behavior, including exceptions and repeated final notifications |
@@ -60,7 +61,7 @@ Choose the layer that can prove the behavior:
 - Roslyn compilation tests bind generated C# against real contracts. Managed Node doubles isolate literal and disposal control-flow regressions without pretending to exercise the engine.
 - Fresh CLI processes reveal dependency-resolution and unintended-execution problems that assemblies already loaded by the test host could hide.
 - MSBuild consumers verify generation timing, resolved configurations, diagnostics, and inclusion of new sources in the first build.
-- Godot tests verify editor defaults, serialized scene values, native object validity, and callback delivery. Their F# helper types expose observations that remain readable after a node is freed.
+- Godot tests verify editor defaults, serialized scene values, native object validity, callback delivery, GDScript calls to public methods, and persisted signal connections. Their F# helper types expose observations that remain readable after a node is freed.
 
 Document declared types, including internal tool types and test fixtures, with a short explanation of what they represent. Give modules a responsibility summary, and explain the purpose and behavior of nontrivial functions.
 

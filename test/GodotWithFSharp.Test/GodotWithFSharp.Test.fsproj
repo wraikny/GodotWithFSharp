@@ -16,6 +16,7 @@
     <Compile Include="GodotIntegrationTests.fs" />
     <Compile Include="InvalidFixtures.fs" />
     <Compile Include="ExportValidationTests.fs" />
+    <Compile Include="MethodGenerationTests.fs" />
     <Compile Include="OutputRecoveryTests.fs" />
     <Compile Include="MetadataResolutionTests.fs" />
     <Compile Include="LifetimeGenerationTests.fs" />

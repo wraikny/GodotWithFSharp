@@ -77,7 +77,7 @@ module Analysis =
        )
        |> Seq.toArray)
 
-  /// Includes inherited private methods so misplaced override attributes cannot silently disappear.
+  /// Includes inherited private methods so misplaced forwarding attributes cannot silently disappear.
   let private methods (typ: Type) =
     Array.append
       (typ.GetMethods memberFlags)
@@ -464,6 +464,129 @@ module Analysis =
 
     overrides.ToArray()
 
+  /// Names reserved by Godot's source generators, including members not accessible on the base type.
+  let private generatedMethodNames =
+    set
+      [ "MethodName"
+        "PropertyName"
+        "SignalName"
+        "GetGodotMethodList"
+        "GetGodotSignalList"
+        "GetGodotPropertyList"
+        "GetGodotPropertyDefaultValues"
+        "InvokeGodotClassStaticMethod"
+        "get_Impl"
+        "set_Impl" ]
+
+  /// Validates explicitly published methods separately from overrides: Godot dispatches by name,
+  /// so overloads and inherited-name hiding are rejected rather than exposing an ambiguous API.
+  let private analyzeMethods
+    (typ: Type)
+    (baseType: Type)
+    (memberNames: HashSet<string>)
+    (exports: ExportDefinition array)
+    (overrides: OverrideDefinition array)
+    report
+    checkName
+    isValid
+    =
+    let published = ResizeArray<ForwardedMethodDefinition>()
+    let names = HashSet<string>(overrides |> Array.map _.Name, StringComparer.Ordinal)
+
+    // C# reserves these accessor method names even though the Export properties are private.
+    for prop in exports do
+      names.Add("get_" + prop.Name) |> ignore
+      names.Add("set_" + prop.Name) |> ignore
+
+    for method in
+      methods typ
+      |> Array.sortBy (fun method -> method.ToString()) do
+      match attribute "GodotWithFSharp.GenerateGodotMethod" method with
+      | None -> ()
+      | Some attr ->
+        let target =
+          if
+            attr.ConstructorArguments.Count = 0
+            || isNull (argument 0 attr)
+          then
+            method.Name
+          else
+            argument 0 attr :?> string
+
+        let suffix = "." + method.Name
+        checkName suffix target
+        checkName suffix method.Name
+        let parameters = method.GetParameters()
+        let parameterTypes = parameters |> Array.map _.ParameterType
+
+        if
+          attribute "GodotWithFSharp.GenerateGodotOverride" method
+          |> Option.isSome
+        then
+          report "GFS024" suffix "Choose GenerateGodotMethod or GenerateGodotOverride, not both."
+
+        if
+          not method.IsPublic
+          || method.IsStatic
+          || method.IsGenericMethod
+          || method.IsSpecialName
+          || parameters
+             |> Array.exists (fun parameter -> parameter.IsOptional || parameter.IsOut)
+          || Array.append parameterTypes [| method.ReturnType |]
+             |> Array.exists (fun typ ->
+               typ.IsByRef
+               || typ.IsPointer
+               || typ.ContainsGenericParameters
+             )
+        then
+          report
+            "GFS021"
+            suffix
+            "Published methods must be public ordinary instance methods without generic, optional, ref/out, or pointer signatures."
+
+        let supportedType (typ: Type) = typ.IsVisible && variantCompatible typ
+
+        if
+          not (
+            parameterTypes
+            |> Array.forall supportedType
+          )
+          || (method.ReturnType.FullName
+              <> "System.Void"
+              && not (supportedType method.ReturnType))
+        then
+          report
+            "GFS022"
+            suffix
+            "Published parameters and return values must be public Godot Variant-compatible types (or void for the return)."
+
+        let hidesBase =
+          not (isNull baseType)
+          && baseType.GetMember(target, memberFlags)
+             |> Array.exists accessibleMember
+
+        if
+          not (names.Add target)
+          || memberNames.Contains target
+          || generatedMethodNames.Contains target
+          || hidesBase
+        then
+          report
+            "GFS023"
+            suffix
+            $"Published name '{target}' conflicts with a generated or inherited member; choose a unique name."
+
+        if isValid () then
+          published.Add
+            { Name = target
+              ImplementationName = method.Name
+              ReturnType = TypeReference.ofType method.ReturnType
+              Parameters =
+                parameterTypes
+                |> Array.map TypeReference.ofType }
+
+    published.ToArray()
+
   /// Ensures the generated concrete class implements every abstract base callback it inherits.
   /// Automatic disposal can supply the non-generic notification callback without an explicit override.
   let private validateAbstractMembers (baseType: Type) autoDispose (overrides: OverrideDefinition array) report =
@@ -561,6 +684,10 @@ module Analysis =
         let exports = analyzeExports typ baseType memberNames report warn checkName isValid
         validateAutomaticMembers name baseType autoDispose memberNames report
         let overrides = analyzeOverrides typ baseType memberNames report checkName isValid
+
+        let published =
+          analyzeMethods typ baseType memberNames exports overrides report checkName isValid
+
         validateAbstractMembers baseType autoDispose overrides report
 
         if diagnostics.Count = count then
@@ -570,6 +697,7 @@ module Analysis =
               BaseType = TypeReference.ofType baseType
               Exports = exports
               Overrides = overrides
+              Methods = published
               Tool = flag "Tool" false
               DisposeImplementation = disposeImplementation
               ImplementsDisposable = implementsDisposable }

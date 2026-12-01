@@ -132,7 +132,12 @@ module Generator =
         || method.Name <> "_Notification"
       )
 
-    for method in overrides do
+    for method, methodModifiers in
+      Array.append
+        (overrides
+         |> Array.map (fun method -> method, [| SyntaxKind.PublicKeyword; SyntaxKind.OverrideKeyword |]))
+        (node.Methods
+         |> Array.map (fun method -> method, [| SyntaxKind.PublicKeyword |])) do
       let targetIdentifier = identifier method.Name
       let ps = method.Parameters
 
@@ -159,7 +164,7 @@ module Generator =
       let declaration =
         SyntaxFactory
           .MethodDeclaration(referenceName method.ReturnType, targetIdentifier)
-          .WithModifiers(modifiers [| SyntaxKind.PublicKeyword; SyntaxKind.OverrideKeyword |])
+          .WithModifiers(modifiers methodModifiers)
           .AddParameterListParameters(parameters)
           .WithBody(SyntaxFactory.Block statement)
 

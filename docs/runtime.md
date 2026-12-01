@@ -18,6 +18,36 @@ The generated constructor creates the implementation and exposes it through its 
 
 Annotated callbacks must be public instance methods. Their parameters and return types must exactly match a public virtual method on the Godot base type. Duplicate targets, generic methods, and ref/out parameters are rejected. Attributes on unsupported nonpublic members, including inherited private members, produce diagnostics rather than being silently ignored. Generated identifiers use ASCII letters, digits, and `_`; C# keywords are escaped.
 
+## Public methods
+
+Use `GenerateGodotMethod` to expose selected implementation methods on the generated node. Godot registers
+these ordinary public C# methods through its own source generator, making them available to GDScript calls
+and scene signal connections. Unannotated implementation methods remain accessible only through `Impl`.
+
+```fsharp
+[<GenerateGodotMethod("TakeDamage")>]
+member _.ApplyDamage(amount: int) =
+  health <- health - amount
+  health
+
+[<GenerateGodotMethod>]
+member _.OnTimeout() = GD.Print("Timer expired")
+```
+
+The first declaration publishes `TakeDamage`; the second keeps `OnTimeout`. Call the published name from
+GDScript (`player.TakeDamage(10)`) or use it as a signal connection target. These calls use the same
+implementation instance as callbacks and Exports; forwarding adds no exception handling.
+
+Methods must be public ordinary instance methods. Parameters and return values must be publicly accessible
+Godot Variant-compatible types; `void`/F# `unit` is also supported as a return. Generic methods, ref/out or
+pointer signatures, optional parameters, and unsupported types such as `Task` or F# functions are rejected.
+Wrappers accept positional required parameters; parameter names and `params` expansion are not preserved.
+
+Published names must be unique, including across different parameter counts. They must not conflict with
+Exports, generated members, or accessible inherited node members. Use `GenerateGodotOverride` for existing
+Godot virtual callbacks; applying both forwarding attributes to one method is an error. Diagnostics
+`GFS021`–`GFS024` report unsupported signatures/types, conflicting names, and conflicting attributes.
+
 ## Export defaults
 
 An exported F# property needs public instance getters and setters, a supported Godot Variant type, and exactly one default declaration.
