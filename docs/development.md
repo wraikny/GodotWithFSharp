@@ -106,7 +106,21 @@ FSharp.Core is fixed at 8.0.100 in the repository's internal settings. Direct an
 
 When updating a dependency, restore the affected projects and configurations, review their lock-file changes, and verify restoration with `--locked-mode`. Keep the Godot engine, GodotSharp, and Godot.NET.Sdk aligned.
 
-The [Verify workflow](../.github/workflows/verify.yml) has sixteen jobs: Windows/Linux x64, the latest SDK in each major version 8, 9, 10, and 11, and Godot 4.6.2/4.7.2. Each job installs only its selected SDK into an isolated directory, disables the setup action's extra LTS runtime installation, and checks the selected SDK and runtime majors. `DOTNET_ROLL_FORWARD=LatestMajor` makes the `net8.0` tools, tests, and Godot applications run on that job's runtime. Each job restores locked dependencies, runs formatting and engine tests, builds ExportDebug/ExportRelease, verifies the tool package, and checks for generated-source or lock-file changes. This validates the common `net8.0` build and runtime contract on each major; it does not test every application target framework or deployment platform.
+## CI policy
+
+The [Verify workflow](../.github/workflows/verify.yml) uses event filters, a job condition, and a matrix expression in YAML. It replaces the separate legacy CI workflow. There is no scheduled execution or separate JavaScript planner.
+
+| Event | Build configurations |
+| --- | --- |
+| Push to `master` | All 16 configurations |
+| Open, update, reopen, mark ready, or retarget a same-repository PR to `master` | Ubuntu, latest supported .NET SDK (11.0.x), latest supported Godot (4.7.2), provided the PR is open and not a draft |
+| Add the `ci:full-matrix` label to an eligible PR | All 16 configurations |
+| Create a tag | All 16 configurations, on the tagged commit |
+| Other branch pushes, draft/closed PRs, fork PRs, unrelated labels, or tag updates/deletions | No build jobs |
+
+PRs from forks and draft PRs are excluded even when labeled `ci:full-matrix`. A retained label does not turn subsequent pushes into full runs: remove and re-add it to request another full run. The workflow may appear as skipped for excluded PR events, but no runner is started. Changes to a PR's title/body alone do not request a build.
+
+The full matrix covers Windows/Linux x64, the latest SDK in each major version 8, 9, 10, and 11, and Godot 4.6.2/4.7.2. "Latest supported" in normal CI means the highest entries in this maintained compatibility list; a newly released major or Godot version is not added automatically. Each build job installs only its selected SDK into an isolated directory, disables the setup action's extra LTS runtime installation, and checks the selected SDK and runtime majors. `DOTNET_ROLL_FORWARD=LatestMajor` makes the `net8.0` tools, tests, and Godot applications run on that job's runtime. Each job restores locked dependencies, runs formatting and engine tests, builds ExportDebug/ExportRelease, verifies the tool package, and checks for generated-source or lock-file changes. This validates the common `net8.0` build and runtime contract on each major; it does not test every application target framework or deployment platform.
 
 ## Contributing with Codex
 

@@ -2,20 +2,30 @@ name: Verify
 
 on:
   push:
+    branches: [master]
+    tags: ['**']
   pull_request:
-  workflow_dispatch:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled]
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted &&
+       (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/tags/') && github.event.created))) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.state == 'open' &&
+       !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci:full-matrix') &&
+       (github.event.action != 'edited' || github.event.changes.base != null))
+    concurrency:
+      group: verify-${{ github.event.pull_request.number || github.ref }}-${{ matrix.os }}-${{ matrix.sdk }}-${{ matrix.godot }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-        sdk: [8.0.x, 9.0.x, 10.0.x, 11.0.x]
-        godot: [4.6.2, 4.7.2]
+      matrix: ${{ fromJSON((github.event_name == 'push' || github.event.action == 'labeled') && '{"os":["windows-latest","ubuntu-latest"],"sdk":["8.0.x","9.0.x","10.0.x","11.0.x"],"godot":["4.6.2","4.7.2"]}' || '{"os":["ubuntu-latest"],"sdk":["11.0.x"],"godot":["4.7.2"]}') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
