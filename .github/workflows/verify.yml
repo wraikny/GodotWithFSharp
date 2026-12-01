@@ -22,7 +22,6 @@ jobs:
       # Exercise net8.0 tools, test hosts, and Godot with this job's runtime.
       DOTNET_ROLL_FORWARD: LatestMajor
       GodotVersion: ${{ matrix.godot }}
-      GodotSdkVersion: ${{ matrix.godot }}
     defaults:
       run:
         shell: pwsh
@@ -52,6 +51,8 @@ jobs:
           }
           Write-Output "Selected SDK: $sdk"
           Write-Output $runtimes
+      - name: Select Godot project SDK
+        run: ./build/select-godot-sdk.ps1 -Version $env:GodotVersion -ExpectedVersion 4.6.2
       - name: Download matching Godot .NET
         run: |
           $version = $env:GodotVersion
@@ -104,7 +105,10 @@ jobs:
       - name: Pack and install tool
         run: dotnet fsi build.fsx --target Distribution.Verify
       - name: Check generated files and lock files
-        run: git diff --exit-code
+        run: |
+          # Undo only the deliberate SDK selection; preserve and detect every other edit.
+          ./build/select-godot-sdk.ps1 -Version 4.6.2 -ExpectedVersion $env:GodotVersion
+          git diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()
         with:

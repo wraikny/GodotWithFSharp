@@ -76,7 +76,7 @@ The repository's `global.json` starts at SDK 8.0.100 with `latestMajor` roll-for
 
 ## Run the CLI directly
 
-The bundled example and integration projects default to Godot 4.6.2. To select 4.7.2 for the repository's builds and test subprocesses, set both `GodotVersion` and `GodotSdkVersion` to `4.7.2` in the environment. `GodotVersion` selects the managed bindings; `GodotSdkVersion` selects the Godot .NET SDK before project evaluation. Use a matching engine through `GODOT_BIN`. Alternate Godot versions use separate `packages.<version>.lock.json` files, including the configuration name for Godot applications. CI sets both versions and verifies the engine version against the loaded bindings.
+The bundled example and integration projects default to Godot 4.6.2. To select 4.7.2 for the repository's builds and test subprocesses, set `GodotVersion=4.7.2` in the environment and run `./build/select-godot-sdk.ps1 -Version 4.7.2`. The script changes the two bundled Godot projects to a literal SDK version, as required by the editor's project upgrade logic. Use a matching engine through `GODOT_BIN`. Alternate Godot versions use separate `packages.<version>.lock.json` files, including the configuration name for Godot applications. CI verifies the engine version against the loaded bindings, checks that the editor preserved the selected SDK, then resets only that SDK selection before checking all tracked files for unexpected changes. Run the script with `-Version 4.6.2` and clear the environment override to return to the default.
 
 Build the implementation first. For the layout in Get Started, run these commands from the game repository root:
 
