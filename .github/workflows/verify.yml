@@ -1,0 +1,126 @@
+name: Verify
+
+on:
+  push:
+    branches: [master]
+    tags: ['**']
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted &&
+       (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/tags/') && github.event.created))) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.state == 'open' &&
+       !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci:full-matrix') &&
+       (github.event.action != 'edited' || github.event.changes.base != null))
+    concurrency:
+      group: verify-${{ github.event.pull_request.number || github.ref }}-${{ matrix.os }}-${{ matrix.sdk }}-${{ matrix.godot }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON((github.event_name == 'push' || github.event.action == 'labeled') && '{"os":["windows-latest","ubuntu-latest"],"sdk":["8.0.x","9.0.x","10.0.x","11.0.x"],"godot":["4.6.2","4.7.2"]}' || '{"os":["ubuntu-latest"],"sdk":["11.0.x"],"godot":["4.7.2"]}') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      # Exercise net8.0 tools, test hosts, and Godot with this job's runtime.
+      DOTNET_ROLL_FORWARD: LatestMajor
+      GodotVersion: ${{ matrix.godot }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+          # Do not introduce a newer LTS runtime into an older-major test job.
+          skip-lts-prepass: true
+      - name: Verify selected SDK and runtime
+        env:
+          EXPECTED_SDK: ${{ matrix.sdk }}
+        run: |
+          $expectedMajor = $env:EXPECTED_SDK.Split('.')[0]
+          $sdk = dotnet --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($sdk.Split('.')[0] -ne $expectedMajor) { throw "Expected SDK major $expectedMajor, got $sdk." }
+          $runtimes = dotnet --list-runtimes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $coreRuntimes = @($runtimes | Where-Object { $_ -match '^Microsoft.NETCore.App ' })
+          if ($coreRuntimes.Count -eq 0) { throw 'No .NET runtime installed.' }
+          foreach ($runtime in $coreRuntimes) {
+            if ($runtime.Split(' ')[1].Split('.')[0] -ne $expectedMajor) { throw "Unexpected runtime in isolated job: $runtime" }
+          }
+          Write-Output "Selected SDK: $sdk"
+          Write-Output $runtimes
+      - name: Select Godot project SDK
+        run: ./build/select-godot-sdk.ps1 -Version $env:GodotVersion -ExpectedVersion 4.6.2
+      - name: Download matching Godot .NET
+        run: |
+          $version = $env:GodotVersion
+          $platform = if ($IsWindows) { 'win64' } else { 'linux_x86_64' }
+          $asset = "Godot_v$version-stable_mono_$platform.zip"
+          $hashes = @{
+            '4.6.2-win64' = '7c530d4b45d9f7aadd788b85a4d9dbdb5f2a239a72999afd7d29fda506fbedb6'
+            '4.6.2-linux_x86_64' = '7d53302c31648ad98b620e8ca5b0c869c1066495770e62b2fa770cfeb004f167'
+            '4.7.2-win64' = 'a2a48473a7414c5f19fab690518caebb738c09ef9601f6bd2388676a7f53b3c0'
+            '4.7.2-linux_x86_64' = '129f82db7bafd54ae14bb5bb284041c73860e8c7a009a3a026ca5e946cbff247'
+          }
+          $expected = $hashes["$version-$platform"]
+          if (-not $expected) { throw "No checksum for $version-$platform." }
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/$asset" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Godot archive checksum mismatch.' }
+          $destination = Join-Path $env:RUNNER_TEMP 'godot'
+          Expand-Archive $archive -DestinationPath $destination
+          $pattern = if ($IsWindows) { '*_console.exe' } else { "Godot_v$version-stable_mono_linux.x86_64" }
+          $engine = (Get-ChildItem $destination -Recurse -File -Filter $pattern | Select-Object -First 1).FullName
+          if (-not $engine) { throw 'Godot .NET executable not found.' }
+          if (-not $IsWindows) { chmod +x $engine }
+          "GODOT_BIN=$engine" >> $env:GITHUB_ENV
+      - name: Restore locked dependencies
+        run: |
+          dotnet --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet restore GodotWithFSharp.sln --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet restore example/apps/Godot/Example.csproj --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet restore test/GodotWithFSharp.Integration/Godot/Integration.csproj --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet tool restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Format and integration tests
+        run: |
+          dotnet fsi build.fsx --target Format.Check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test GodotWithFSharp.sln --no-restore --logger "trx;LogFileName=tests.trx" -m:1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Export configurations
+        run: |
+          foreach ($configuration in @('ExportDebug', 'ExportRelease')) {
+            dotnet build example/apps/Godot/Example.csproj --configuration $configuration -p:RestoreLockedMode=true -m:1
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            dotnet build test/GodotWithFSharp.Integration/Godot/Integration.csproj --configuration $configuration -p:RestoreLockedMode=true -m:1
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Pack and install tool
+        run: dotnet fsi build.fsx --target Distribution.Verify
+      - name: Check generated files and lock files
+        run: |
+          # Undo only the deliberate SDK selection; preserve and detect every other edit.
+          ./build/select-godot-sdk.ps1 -Version 4.6.2 -ExpectedVersion $env:GodotVersion
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ matrix.os }}-${{ matrix.sdk }}-godot-${{ matrix.godot }}
+          path: '**/TestResults/*.trx'
